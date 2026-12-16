@@ -31,7 +31,7 @@ class CategoriaController(
 
     @GetMapping
     fun listarCategorias(@RequestParam(required = false) ativo: Boolean?, paginacao: Pageable): Page<CategoriaView> {
-        return service.listarCategorias(paginacao)
+        return service.listarCategorias(ativo,paginacao)
     }
 
     @PostMapping
