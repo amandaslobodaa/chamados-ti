@@ -58,7 +58,8 @@ class SecurityConfiguration(
                 authorize("/prioridades/**", hasRole("ADMIN"))
                 authorize("/usuarios/**", hasRole("ADMIN"))
                 authorize("/setores/**", hasRole("ADMIN"))
-
+                authorize(HttpMethod.GET, "/categorias/**", authenticated)
+                authorize("/categorias/**", hasRole("ADMIN"))
                 authorize(anyRequest, authenticated)
             }
         }
