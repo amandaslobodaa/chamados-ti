@@ -230,13 +230,13 @@ class ChamadoService(
         return chamadoViewMapper.map(chamado)
     }
 
-//    @Transactional
-//    fun resolverChamado(id: Long, dados: ResolverChamado, emailLogado: String): ChamadoView {
-//        val usuario = buscarUsuario(emailLogado)
-//        val chamado = buscarChamadoVisivel(id, usuario)
-//        exigeChamadoAberto(chamado)
-//        exigeResponsavel(chamado, usuario)
-//    }
+    @Transactional
+    fun resolverChamado(id: Long, dados: ResolverChamado, emailLogado: String): ChamadoView {
+        val usuario = buscarUsuario(emailLogado)
+        val chamado = buscarChamadoVisivel(id, usuario)
+        exigeChamadoAberto(chamado)
+        exigeResponsavel(chamado, usuario)
+    }
 
 
     @Transactional
