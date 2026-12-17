@@ -12,6 +12,7 @@ import projeto.api_chamados.dto.ChamadoDetalhesView
 import projeto.api_chamados.dto.ChamadoHistoricoView
 import projeto.api_chamados.dto.ChamadoView
 import projeto.api_chamados.dto.NovoChamado
+import projeto.api_chamados.dto.PedirInformacao
 import projeto.api_chamados.dto.TransferirChamado
 import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
 import projeto.api_chamados.exceptions.RegraNegocioException
@@ -25,6 +26,7 @@ import projeto.api_chamados.model.Categoria
 import projeto.api_chamados.model.Chamado
 import projeto.api_chamados.model.ChamadoComentario
 import projeto.api_chamados.model.ChamadoHistorico
+import projeto.api_chamados.model.ChamadoPausa
 import projeto.api_chamados.model.Perfil
 import projeto.api_chamados.model.Prioridade
 import projeto.api_chamados.model.SequenciaChamado
@@ -211,6 +213,19 @@ class ChamadoService(
                 .plusHours(novaPrioridade.horasSolucao.toLong())
                 .plus(totalPausado(chamado))
         }
+        return chamadoViewMapper.map(chamado)
+    }
+
+    @Transactional
+    fun pedirInformacaoSolicitante(id: Long, dados: PedirInformacao, emailLogado: String): ChamadoView {
+        val usuario = buscarUsuario(emailLogado)
+        val chamado = buscarChamadoVisivel(id, usuario)
+        exigeChamadoAberto(chamado)
+        exigeResponsavel(chamado, usuario)
+
+        mudarStatus(chamado, Status.AGUARDANDO_SOLICITANTE, usuario)
+        salvarComentario(chamado, usuario, dados.pergunta, interno = false)
+        pausaRepository.save(ChamadoPausa(chamado = chamado, inicio = agora(), fim = null))
         return chamadoViewMapper.map(chamado)
     }
 
