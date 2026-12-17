@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import projeto.api_chamados.dto.MudarPrioridade
 import projeto.api_chamados.dto.ChamadoComentarioView
 import projeto.api_chamados.dto.ChamadoDetalhesView
 import projeto.api_chamados.dto.ChamadoHistoricoView
@@ -14,7 +15,6 @@ import projeto.api_chamados.dto.NovoChamado
 import projeto.api_chamados.dto.TransferirChamado
 import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
 import projeto.api_chamados.exceptions.RegraNegocioException
-import projeto.api_chamados.mapper.CategoriaViewMapper
 import projeto.api_chamados.mapper.ChamadoComentarioViewMapper
 import projeto.api_chamados.mapper.ChamadoDetalhesViewMapper
 import projeto.api_chamados.mapper.ChamadoHistoricoViewMapper
@@ -33,9 +33,12 @@ import projeto.api_chamados.model.Usuario
 import projeto.api_chamados.repository.CategoriaRepository
 import projeto.api_chamados.repository.ChamadoComentarioRepository
 import projeto.api_chamados.repository.ChamadoHistoricoRepository
+import projeto.api_chamados.repository.ChamadoPausaRepository
 import projeto.api_chamados.repository.ChamadoRepository
+import projeto.api_chamados.repository.PrioridadeRepository
 import projeto.api_chamados.repository.SequenciaChamadoRepository
 import projeto.api_chamados.repository.UsuarioRepository
+import java.time.Duration
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -48,6 +51,8 @@ class ChamadoService(
     private val usuarioRepository: UsuarioRepository,
     private val historicoRepository: ChamadoHistoricoRepository,
     private val comentarioRepository: ChamadoComentarioRepository,
+    private val prioridadeRepository: PrioridadeRepository,
+    private val pausaRepository: ChamadoPausaRepository,
     private val chamadoMapper: ChamadoMapper,
     private val chamadoViewMapper: ChamadoViewMapper,
     private val chamadoDetalhesViewMapper: ChamadoDetalhesViewMapper,
@@ -179,6 +184,37 @@ class ChamadoService(
     }
 
     @Transactional
+    fun mudarPrioridade(id: Long, dados: MudarPrioridade, emailLogado: String): ChamadoView {
+        val usuario = buscarUsuario(emailLogado)
+        val chamado = buscarChamadoVisivel(id, usuario)
+        exigeChamadoAberto(chamado)
+        exigeResponsavel(chamado, usuario)
+
+        val novaPrioridade = prioridadeRepository.findById(dados.prioridadeId!!)
+            .orElseThrow { RecursoNaoEncontradoException("Prioridade não existente") }
+        if (!novaPrioridade.ativo) {
+            throw RegraNegocioException("PRIORIDADE_INATIVA", "A prioridade está inativa")
+        }
+        if (novaPrioridade.prioridadeId != chamado.prioridade.prioridadeId) {
+            registrarHistorico(
+                chamado,
+                usuario,
+                Campo.PRIORIDADE,
+                chamado.prioridade.nome,
+                novaPrioridade.nome,
+                dados.justificativa
+            )
+            chamado.prioridade = novaPrioridade
+
+            chamado.prazoPrimeiraResposta = chamado.abertoEm.plusHours(novaPrioridade.prioridadeId.toLong())
+            chamado.prazoSolucao = chamado.abertoEm
+                .plusHours(novaPrioridade.horasSolucao.toLong())
+                .plus(totalPausado(chamado))
+        }
+        return chamadoViewMapper.map(chamado)
+    }
+
+    @Transactional
     fun transferirChamado(id: Long, transferencia: TransferirChamado, emailLogado: String): ChamadoView {
         val usuario = buscarUsuario(emailLogado)
         val chamado = buscarChamadoVisivel(id, usuario)
@@ -253,6 +289,12 @@ class ChamadoService(
     }
 
     private fun agora(): OffsetDateTime = OffsetDateTime.now(ZoneOffset.UTC)
+
+    private fun totalPausado(chamado: Chamado): Duration {
+        return pausaRepository.findByChamado(chamado)
+            .mapNotNull { pausa -> pausa.fim?.let { Duration.between(pausa.inicio, it) } }
+            .fold(Duration.ZERO) { total, duracao -> total.plus(duracao) }
+    }
 
     private fun registrarHistorico(
         chamado: Chamado,
@@ -339,4 +381,5 @@ class ChamadoService(
             cb.and(*predicados.toTypedArray())
         }
     }
+
 }
