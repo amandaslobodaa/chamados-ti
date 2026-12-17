@@ -13,6 +13,7 @@ import projeto.api_chamados.dto.ChamadoHistoricoView
 import projeto.api_chamados.dto.ChamadoView
 import projeto.api_chamados.dto.NovoChamado
 import projeto.api_chamados.dto.PedirInformacao
+import projeto.api_chamados.dto.ResolverChamado
 import projeto.api_chamados.dto.TransferirChamado
 import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
 import projeto.api_chamados.exceptions.RegraNegocioException
@@ -228,6 +229,15 @@ class ChamadoService(
         pausaRepository.save(ChamadoPausa(chamado = chamado, inicio = agora(), fim = null))
         return chamadoViewMapper.map(chamado)
     }
+
+//    @Transactional
+//    fun resolverChamado(id: Long, dados: ResolverChamado, emailLogado: String): ChamadoView {
+//        val usuario = buscarUsuario(emailLogado)
+//        val chamado = buscarChamadoVisivel(id, usuario)
+//        exigeChamadoAberto(chamado)
+//        exigeResponsavel(chamado, usuario)
+//    }
+
 
     @Transactional
     fun transferirChamado(id: Long, transferencia: TransferirChamado, emailLogado: String): ChamadoView {
