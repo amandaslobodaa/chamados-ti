@@ -4,14 +4,23 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import projeto.api_chamados.dto.ChamadoView
 import projeto.api_chamados.dto.NovoChamado
+import projeto.api_chamados.dto.TransferirChamado
 import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.CategoriaViewMapper
 import projeto.api_chamados.mapper.ChamadoMapper
 import projeto.api_chamados.mapper.ChamadoViewMapper
+import projeto.api_chamados.model.Campo
+import projeto.api_chamados.model.Chamado
+import projeto.api_chamados.model.ChamadoComentario
+import projeto.api_chamados.model.ChamadoHistorico
 import projeto.api_chamados.model.Perfil
 import projeto.api_chamados.model.SequenciaChamado
+import projeto.api_chamados.model.Status
+import projeto.api_chamados.model.Usuario
 import projeto.api_chamados.repository.CategoriaRepository
+import projeto.api_chamados.repository.ChamadoComentarioRepository
+import projeto.api_chamados.repository.ChamadoHistoricoRepository
 import projeto.api_chamados.repository.ChamadoRepository
 import projeto.api_chamados.repository.SequenciaChamadoRepository
 import projeto.api_chamados.repository.UsuarioRepository
@@ -25,6 +34,8 @@ class ChamadoService(
     private val sequenciaRepository: SequenciaChamadoRepository,
     private val categoriaRepository: CategoriaRepository,
     private val usuarioRepository: UsuarioRepository,
+    private val historicoRepository: ChamadoHistoricoRepository,
+    private val comentarioRepository: ChamadoComentarioRepository,
     private val chamadoMapper: ChamadoMapper,
     private val chamadoViewMapper: ChamadoViewMapper
 ) {
@@ -81,5 +92,96 @@ class ChamadoService(
         sequencia.ultimoNumero += 1
         return "$ano-${sequencia.ultimoNumero.toString().padStart(5, '0')}"
         //minimo 5 caracteres, se tiver menos completa com 0
+    }
+
+    private fun buscarUsuario(email: String): Usuario {
+        return usuarioRepository.findByEmail(email)
+            ?: throw RecursoNaoEncontradoException("Usuário não encontrado")
+    }
+
+    private fun buscarChamadoVisivel(id: Long, usuario: Usuario): Chamado {
+        val chamado = chamadoRepository.findById(id)
+            .orElseThrow { RecursoNaoEncontradoException("Chamado não encontrado") }
+        if (usuario.perfil == Perfil.SOLICITANTE && chamado.solicitante.usuarioId != usuario.usuarioId) {
+            throw RecursoNaoEncontradoException("Chamado não encontrado")
+        } else {
+            return chamado
+        }
+    }
+
+    private fun exigeChamadoAberto(chamado: Chamado) {
+        if (chamado.status == Status.FECHADO || chamado.status == Status.CANCELADO) {
+            throw RegraNegocioException("RN-019", "O chamado está fechado ou cancelado e não pode ser alterado")
+        }
+    }
+
+    private fun exigeResponsavel(chamado: Chamado, usuario: Usuario) {
+        val estaResponsavel = chamado.responsavel?.usuarioId == usuario.usuarioId
+        if (usuario.perfil == Perfil.ADMIN) {
+            return
+        }
+        if (usuario.perfil != Perfil.TECNICO || !estaResponsavel) {
+            throw RegraNegocioException("RN-007", "Só o responsável ou admin pode alterar um chamado")
+        }
+    }
+
+    private fun agora(): OffsetDateTime = OffsetDateTime.now(ZoneOffset.UTC)
+
+    private fun registrarHistorico(
+        chamado: Chamado,
+        usuario: Usuario?,
+        campo: Campo,
+        valorAnterior: String?,
+        valorNovo: String,
+        observacao: String? = null
+    ) {
+        historicoRepository.save(
+            ChamadoHistorico(
+                chamado = chamado,
+                usuario = usuario,
+                campo = campo,
+                valorAnterior = valorAnterior,
+                valorNovo = valorNovo,
+                observacao = observacao,
+                criadoEm = agora()
+            )
+        )
+    }
+
+    private fun salvarComentario(chamado: Chamado, autor: Usuario, texto: String, interno: Boolean): ChamadoComentario {
+        return comentarioRepository.save(
+            ChamadoComentario(
+                chamado = chamado,
+                autor = autor,
+                texto = texto,
+                interno = interno,
+                criadoEm = agora()
+            )
+        )
+    }
+
+    @Transactional
+    fun transferirChamado(id: Long, transferencia: TransferirChamado, emailLogado: String): ChamadoView {
+        val usuario = buscarUsuario(emailLogado)
+        val chamado = buscarChamadoVisivel(id, usuario)
+        exigeChamadoAberto(chamado)
+        exigeResponsavel(chamado, usuario)
+
+        val responsavelAtual = chamado.responsavel
+            ?: throw RegraNegocioException("RN-008", "O chamado ainda não foi assumido")
+        val novoResponsavel = usuarioRepository.findById(transferencia.tecnicoId!!)
+            .orElseThrow { RecursoNaoEncontradoException("Técnico não encontrado") }
+
+        if (novoResponsavel.perfil != Perfil.TECNICO || !novoResponsavel.ativo) {
+            throw RegraNegocioException("RN-008", "Apenas técnicos ativos podem transferir o chamado")
+        }
+        if (novoResponsavel.usuarioId == responsavelAtual.usuarioId) {
+            throw RegraNegocioException("RN-008", "O técnico ativo tem que ser diferente do atual")
+        }
+
+        registrarHistorico(chamado, usuario, Campo.RESPONSAVEL, responsavelAtual.nome, novoResponsavel.nome)
+        chamado.responsavel = novoResponsavel
+        salvarComentario(chamado, usuario, transferencia.motivo, interno = true)
+        return chamadoViewMapper.map(chamado)
     }
 }
