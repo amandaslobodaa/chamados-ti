@@ -1,6 +1,9 @@
 package projeto.api_chamados.services
 
-import org.hibernate.query.Page
+import jakarta.persistence.criteria.Predicate
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
+import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import projeto.api_chamados.dto.ChamadoComentarioView
@@ -18,10 +21,12 @@ import projeto.api_chamados.mapper.ChamadoHistoricoViewMapper
 import projeto.api_chamados.mapper.ChamadoMapper
 import projeto.api_chamados.mapper.ChamadoViewMapper
 import projeto.api_chamados.model.Campo
+import projeto.api_chamados.model.Categoria
 import projeto.api_chamados.model.Chamado
 import projeto.api_chamados.model.ChamadoComentario
 import projeto.api_chamados.model.ChamadoHistorico
 import projeto.api_chamados.model.Perfil
+import projeto.api_chamados.model.Prioridade
 import projeto.api_chamados.model.SequenciaChamado
 import projeto.api_chamados.model.Status
 import projeto.api_chamados.model.Usuario
@@ -31,10 +36,10 @@ import projeto.api_chamados.repository.ChamadoHistoricoRepository
 import projeto.api_chamados.repository.ChamadoRepository
 import projeto.api_chamados.repository.SequenciaChamadoRepository
 import projeto.api_chamados.repository.UsuarioRepository
-import java.awt.print.Pageable
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+
 
 @Service
 class ChamadoService(
@@ -92,6 +97,24 @@ class ChamadoService(
         )
         val chamadoCadastrado = chamadoRepository.save(chamado)
         return chamadoViewMapper.map(chamadoCadastrado)
+    }
+
+    @Transactional(readOnly = true)
+    fun listarChamados(
+        emailLogado: String,
+        status: Status?,
+        categoriaId: Long?,
+        prioridadeId: Long?,
+        responsavelId: Long?,
+        inicio: OffsetDateTime?,
+        fim: OffsetDateTime?,
+        atrasados: Boolean?,
+        paginacao: Pageable,
+    ): Page<ChamadoView> {
+        val usuario = buscarUsuario(emailLogado)
+        val filtro = filtrar(usuario, status, categoriaId, prioridadeId, responsavelId, inicio, fim, atrasados)
+        return chamadoRepository.findAll(filtro, paginacao)
+            .map { chamadoViewMapper.map(it) }
     }
 
     @Transactional(readOnly = true)
@@ -203,6 +226,50 @@ class ChamadoService(
             )
         )
     }
+
+    private fun filtrar(
+        usuario: Usuario,
+        status: Status?,
+        categoriaId: Long?,
+        prioridadeId: Long?,
+        responsavelId: Long?,
+        inicio: OffsetDateTime?,
+        fim: OffsetDateTime?,
+        atrasados: Boolean?
+    ): Specification<Chamado> {
+        return Specification<Chamado> { root, _, cb ->
+            val predicados = mutableListOf<Predicate>()
+            if (usuario.perfil == Perfil.SOLICITANTE) {
+                predicados.add(cb.equal(root.get<Usuario>("solicitante").get<Long>("usuarioId"), usuario.usuarioId))
+            }
+            status?.let { predicados.add(cb.equal(root.get<Status>("status"), it)) }
+            categoriaId?.let {
+                predicados.add(cb.equal(root.get<Categoria>("categoria").get<Long>("categoriaId"), it))
+            }
+            prioridadeId?.let {
+                predicados.add(cb.equal(root.get<Prioridade>("prioridade").get<Long>("prioridadeId"), it))
+            }
+            responsavelId?.let {
+                predicados.add(cb.equal(root.get<Usuario>("responsavel").get<Long>("usuarioId"), it))
+            }
+            inicio?.let { predicados.add(cb.greaterThanOrEqualTo(root.get<OffsetDateTime>("abertoEm"), it)) }
+            fim?.let { predicados.add(cb.lessThanOrEqualTo(root.get<OffsetDateTime>("abertoEm"), it)) }
+
+            if (atrasados == true) {
+                predicados.add(
+                    cb.lessThan(
+                        root.get<OffsetDateTime>("prazoSolucao"),
+                        OffsetDateTime.now(ZoneOffset.UTC)
+                    )
+                )
+                predicados.add(
+                    cb.not(root.get<Status>("status").`in`(Status.RESOLVIDO, Status.FECHADO, Status.CANCELADO))
+                )
+            }
+            cb.and(*predicados.toTypedArray())
+        }
+    }
+
 
     @Transactional
     fun transferirChamado(id: Long, transferencia: TransferirChamado, emailLogado: String): ChamadoView {
