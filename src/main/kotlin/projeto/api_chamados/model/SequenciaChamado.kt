@@ -7,7 +7,7 @@ import jakarta.persistence.*
 class SequenciaChamado(
     @Id
     @Column(name = "ano")
-    val ano: Int,
+    val ano: Long,
     @Column(name = "ultimo_numero", nullable = false)
     var ultimoNumero: Int
 )
