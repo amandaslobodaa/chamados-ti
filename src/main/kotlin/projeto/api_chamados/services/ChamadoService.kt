@@ -40,7 +40,6 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-
 @Service
 class ChamadoService(
     private val chamadoRepository: ChamadoRepository,
@@ -55,6 +54,64 @@ class ChamadoService(
     private val comentarioViewMapper: ChamadoComentarioViewMapper,
     private val historicoViewMapper: ChamadoHistoricoViewMapper
 ) {
+    private val transicoesValidas: Map<Status, Set<Status>> = mapOf(
+        Status.ABERTO to setOf(Status.EM_ATENDIMENTO, Status.CANCELADO),
+        Status.EM_ATENDIMENTO to setOf(Status.AGUARDANDO_SOLICITANTE, Status.RESOLVIDO),
+        Status.AGUARDANDO_SOLICITANTE to setOf(Status.EM_ATENDIMENTO),
+        Status.RESOLVIDO to setOf(Status.FECHADO, Status.EM_ATENDIMENTO),
+        Status.FECHADO to emptySet(),
+        Status.CANCELADO to emptySet()
+    )
+
+    @Transactional(readOnly = true)
+    fun buscarChamado(id: Long, emailLogado: String): ChamadoView {
+        val usuario = buscarUsuario(emailLogado)
+        return chamadoViewMapper.map(buscarChamadoVisivel(id, usuario))
+    }
+
+    @Transactional(readOnly = true)
+    fun buscarDetalhesChamado(id: Long, emailLogado: String): ChamadoDetalhesView {
+        val usuario = buscarUsuario(emailLogado)
+        return chamadoDetalhesViewMapper.map(buscarChamadoVisivel(id, usuario))
+    }
+
+    @Transactional(readOnly = true)
+    fun listarChamados(
+        emailLogado: String,
+        status: Status?,
+        categoriaId: Long?,
+        prioridadeId: Long?,
+        responsavelId: Long?,
+        inicio: OffsetDateTime?,
+        fim: OffsetDateTime?,
+        atrasados: Boolean?,
+        paginacao: Pageable,
+    ): Page<ChamadoView> {
+        val usuario = buscarUsuario(emailLogado)
+        val filtro = filtrar(usuario, status, categoriaId, prioridadeId, responsavelId, inicio, fim, atrasados)
+        return chamadoRepository.findAll(filtro, paginacao)
+            .map { chamadoViewMapper.map(it) }
+    }
+
+    @Transactional(readOnly = true)
+    fun listarComentarios(id: Long, emailLogado: String): List<ChamadoComentarioView> {
+        val usuario = buscarUsuario(emailLogado)
+        val chamado = buscarChamadoVisivel(id, usuario)
+        val comentarios = if (usuario.perfil == Perfil.SOLICITANTE) {
+            comentarioRepository.findByChamadoInterno(chamado)
+        } else {
+            comentarioRepository.findByChamado(chamado)
+        }
+        return comentarios.map { comentarioViewMapper.map(it) }
+    }
+
+    @Transactional(readOnly = true)
+    private fun listarHistorico(id: Long, emailLogado: String): List<ChamadoHistoricoView> {
+        val usuario = buscarUsuario(emailLogado)
+        val chamado = buscarChamadoVisivel(id, usuario)
+        return historicoRepository.findByChamadoOrder(chamado)
+            .map { historicoViewMapper.map(it) }
+    }
 
     @Transactional
     fun abrirChamado(novoChamado: NovoChamado, emailLogado: String): ChamadoView {
@@ -99,54 +156,51 @@ class ChamadoService(
         return chamadoViewMapper.map(chamadoCadastrado)
     }
 
-    @Transactional(readOnly = true)
-    fun listarChamados(
-        emailLogado: String,
-        status: Status?,
-        categoriaId: Long?,
-        prioridadeId: Long?,
-        responsavelId: Long?,
-        inicio: OffsetDateTime?,
-        fim: OffsetDateTime?,
-        atrasados: Boolean?,
-        paginacao: Pageable,
-    ): Page<ChamadoView> {
+    @Transactional
+    fun assumirChamado(id: Long, emailLogado: String): ChamadoView {
         val usuario = buscarUsuario(emailLogado)
-        val filtro = filtrar(usuario, status, categoriaId, prioridadeId, responsavelId, inicio, fim, atrasados)
-        return chamadoRepository.findAll(filtro, paginacao)
-            .map { chamadoViewMapper.map(it) }
-    }
-
-    @Transactional(readOnly = true)
-    fun buscarChamado(id: Long, emailLogado: String): ChamadoView {
-        val usuario = buscarUsuario(emailLogado)
-        return chamadoViewMapper.map(buscarChamadoVisivel(id, usuario))
-    }
-
-    @Transactional(readOnly = true)
-    fun buscarDetalhesChamado(id: Long, emailLogado: String): ChamadoDetalhesView {
-        val usuario = buscarUsuario(emailLogado)
-        return chamadoDetalhesViewMapper.map(buscarChamadoVisivel(id, usuario))
-    }
-
-    @Transactional(readOnly = true)
-    fun listarComentarios(id: Long, emailLogado: String): List<ChamadoComentarioView> {
-        val usuario = buscarUsuario(emailLogado)
+        exigePerfil(
+            usuario, "RN-006", "Só o técnico ou admin assume um chamado",
+            Perfil.TECNICO, Perfil.ADMIN
+        )
         val chamado = buscarChamadoVisivel(id, usuario)
-        val comentarios = if (usuario.perfil == Perfil.SOLICITANTE) {
-            comentarioRepository.findByChamadoInterno(chamado)
+        if (chamado.status != Status.ABERTO) {
+            throw RegraNegocioException("RN-006", "Só é possível assumir chamados abertos")
         } else {
-            comentarioRepository.findByChamado(chamado)
+            val agora = agora()
+            mudarStatus(chamado, Status.EM_ATENDIMENTO, usuario)
+            registrarHistorico(chamado, usuario, Campo.RESPONSAVEL, chamado.responsavel?.nome, usuario.nome)
+            chamado.responsavel = usuario
+            if (chamado.primeiraRespostaEm == null) {
+                chamado.primeiraRespostaEm = agora()
+            }
+            return chamadoViewMapper.map(chamado)
         }
-        return comentarios.map { comentarioViewMapper.map(it) }
     }
 
-    @Transactional(readOnly = true)
-    private fun listarHistorico(id: Long, emailLogado: String): List<ChamadoHistoricoView> {
+    @Transactional
+    fun transferirChamado(id: Long, transferencia: TransferirChamado, emailLogado: String): ChamadoView {
         val usuario = buscarUsuario(emailLogado)
         val chamado = buscarChamadoVisivel(id, usuario)
-        return historicoRepository.findByChamadoOrder(chamado)
-            .map { historicoViewMapper.map(it) }
+        exigeChamadoAberto(chamado)
+        exigeResponsavel(chamado, usuario)
+
+        val responsavelAtual = chamado.responsavel
+            ?: throw RegraNegocioException("RN-008", "O chamado ainda não foi assumido")
+        val novoResponsavel = usuarioRepository.findById(transferencia.tecnicoId!!)
+            .orElseThrow { RecursoNaoEncontradoException("Técnico não encontrado") }
+
+        if (novoResponsavel.perfil != Perfil.TECNICO || !novoResponsavel.ativo) {
+            throw RegraNegocioException("RN-008", "Apenas técnicos ativos podem transferir o chamado")
+        }
+        if (novoResponsavel.usuarioId == responsavelAtual.usuarioId) {
+            throw RegraNegocioException("RN-008", "O técnico ativo tem que ser diferente do atual")
+        }
+
+        registrarHistorico(chamado, usuario, Campo.RESPONSAVEL, responsavelAtual.nome, novoResponsavel.nome)
+        chamado.responsavel = novoResponsavel
+        salvarComentario(chamado, usuario, transferencia.motivo, interno = true)
+        return chamadoViewMapper.map(chamado)
     }
 
 
@@ -192,6 +246,12 @@ class ChamadoService(
         }
     }
 
+    private fun exigePerfil(usuario: Usuario, regra: String, mensage: String, vararg perfis: Perfil) {
+        if (usuario.perfil !in perfis) {
+            throw RegraNegocioException(regra, mensage)
+        }
+    }
+
     private fun agora(): OffsetDateTime = OffsetDateTime.now(ZoneOffset.UTC)
 
     private fun registrarHistorico(
@@ -225,6 +285,16 @@ class ChamadoService(
                 criadoEm = agora()
             )
         )
+    }
+
+    private fun mudarStatus(chamado: Chamado, novoStatus: Status, usuario: Usuario?, observacao: String? = null) {
+        val permitidos = transicoesValidas.getValue(chamado.status)
+        if (novoStatus !in permitidos) {
+            throw RegraNegocioException("RN-005", "A transição não é permitida")
+        } else {
+            registrarHistorico(chamado, usuario, Campo.STATUS, chamado.status.name, novoStatus.name, observacao)
+            chamado.status = novoStatus
+        }
     }
 
     private fun filtrar(
@@ -268,31 +338,5 @@ class ChamadoService(
             }
             cb.and(*predicados.toTypedArray())
         }
-    }
-
-
-    @Transactional
-    fun transferirChamado(id: Long, transferencia: TransferirChamado, emailLogado: String): ChamadoView {
-        val usuario = buscarUsuario(emailLogado)
-        val chamado = buscarChamadoVisivel(id, usuario)
-        exigeChamadoAberto(chamado)
-        exigeResponsavel(chamado, usuario)
-
-        val responsavelAtual = chamado.responsavel
-            ?: throw RegraNegocioException("RN-008", "O chamado ainda não foi assumido")
-        val novoResponsavel = usuarioRepository.findById(transferencia.tecnicoId!!)
-            .orElseThrow { RecursoNaoEncontradoException("Técnico não encontrado") }
-
-        if (novoResponsavel.perfil != Perfil.TECNICO || !novoResponsavel.ativo) {
-            throw RegraNegocioException("RN-008", "Apenas técnicos ativos podem transferir o chamado")
-        }
-        if (novoResponsavel.usuarioId == responsavelAtual.usuarioId) {
-            throw RegraNegocioException("RN-008", "O técnico ativo tem que ser diferente do atual")
-        }
-
-        registrarHistorico(chamado, usuario, Campo.RESPONSAVEL, responsavelAtual.nome, novoResponsavel.nome)
-        chamado.responsavel = novoResponsavel
-        salvarComentario(chamado, usuario, transferencia.motivo, interno = true)
-        return chamadoViewMapper.map(chamado)
     }
 }
