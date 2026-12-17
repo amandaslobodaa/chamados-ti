@@ -1,13 +1,20 @@
 package projeto.api_chamados.services
 
+import org.hibernate.query.Page
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import projeto.api_chamados.dto.ChamadoComentarioView
+import projeto.api_chamados.dto.ChamadoDetalhesView
+import projeto.api_chamados.dto.ChamadoHistoricoView
 import projeto.api_chamados.dto.ChamadoView
 import projeto.api_chamados.dto.NovoChamado
 import projeto.api_chamados.dto.TransferirChamado
 import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.CategoriaViewMapper
+import projeto.api_chamados.mapper.ChamadoComentarioViewMapper
+import projeto.api_chamados.mapper.ChamadoDetalhesViewMapper
+import projeto.api_chamados.mapper.ChamadoHistoricoViewMapper
 import projeto.api_chamados.mapper.ChamadoMapper
 import projeto.api_chamados.mapper.ChamadoViewMapper
 import projeto.api_chamados.model.Campo
@@ -24,6 +31,7 @@ import projeto.api_chamados.repository.ChamadoHistoricoRepository
 import projeto.api_chamados.repository.ChamadoRepository
 import projeto.api_chamados.repository.SequenciaChamadoRepository
 import projeto.api_chamados.repository.UsuarioRepository
+import java.awt.print.Pageable
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -37,7 +45,10 @@ class ChamadoService(
     private val historicoRepository: ChamadoHistoricoRepository,
     private val comentarioRepository: ChamadoComentarioRepository,
     private val chamadoMapper: ChamadoMapper,
-    private val chamadoViewMapper: ChamadoViewMapper
+    private val chamadoViewMapper: ChamadoViewMapper,
+    private val chamadoDetalhesViewMapper: ChamadoDetalhesViewMapper,
+    private val comentarioViewMapper: ChamadoComentarioViewMapper,
+    private val historicoViewMapper: ChamadoHistoricoViewMapper
 ) {
 
     @Transactional
@@ -82,6 +93,39 @@ class ChamadoService(
         val chamadoCadastrado = chamadoRepository.save(chamado)
         return chamadoViewMapper.map(chamadoCadastrado)
     }
+
+    @Transactional(readOnly = true)
+    fun buscarChamado(id: Long, emailLogado: String): ChamadoView {
+        val usuario = buscarUsuario(emailLogado)
+        return chamadoViewMapper.map(buscarChamadoVisivel(id, usuario))
+    }
+
+    @Transactional(readOnly = true)
+    fun buscarDetalhesChamado(id: Long, emailLogado: String): ChamadoDetalhesView {
+        val usuario = buscarUsuario(emailLogado)
+        return chamadoDetalhesViewMapper.map(buscarChamadoVisivel(id, usuario))
+    }
+
+    @Transactional(readOnly = true)
+    fun listarComentarios(id: Long, emailLogado: String): List<ChamadoComentarioView> {
+        val usuario = buscarUsuario(emailLogado)
+        val chamado = buscarChamadoVisivel(id, usuario)
+        val comentarios = if (usuario.perfil == Perfil.SOLICITANTE) {
+            comentarioRepository.findByChamadoInterno(chamado)
+        } else {
+            comentarioRepository.findByChamado(chamado)
+        }
+        return comentarios.map { comentarioViewMapper.map(it) }
+    }
+
+    @Transactional(readOnly = true)
+    private fun listarHistorico(id: Long, emailLogado: String): List<ChamadoHistoricoView> {
+        val usuario = buscarUsuario(emailLogado)
+        val chamado = buscarChamadoVisivel(id, usuario)
+        return historicoRepository.findByChamadoOrder(chamado)
+            .map { historicoViewMapper.map(it) }
+    }
+
 
     private fun gerarNumero(abertoEm: OffsetDateTime): String {
         val ano = abertoEm.atZoneSameInstant(ZoneId.of("America/Sao_Paulo")).year
