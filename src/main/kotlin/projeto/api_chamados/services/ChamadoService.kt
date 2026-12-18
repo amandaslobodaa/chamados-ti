@@ -110,9 +110,9 @@ class ChamadoService(
         val usuario = buscarUsuario(emailLogado)
         val chamado = buscarChamadoVisivel(id, usuario)
         val comentarios = if (usuario.perfil == Perfil.SOLICITANTE) {
-            comentarioRepository.findByChamadoInterno(chamado)
+            comentarioRepository.findByChamadoAndInternoFalseOrderByCriadoEmAsc(chamado)
         } else {
-            comentarioRepository.findByChamado(chamado)
+            comentarioRepository.findByChamadoOrderByCriadoEmAsc(chamado)
         }
         return comentarios.map { comentarioViewMapper.map(it) }
     }
@@ -121,7 +121,7 @@ class ChamadoService(
     fun listarHistorico(id: Long, emailLogado: String): List<ChamadoHistoricoView> {
         val usuario = buscarUsuario(emailLogado)
         val chamado = buscarChamadoVisivel(id, usuario)
-        return historicoRepository.findByChamadoOrder(chamado)
+        return historicoRepository.findByChamadoOrderByCriadoEmAsc(chamado)
             .map { historicoViewMapper.map(it) }
     }
 
@@ -184,7 +184,7 @@ class ChamadoService(
             registrarHistorico(chamado, usuario, Campo.RESPONSAVEL, chamado.responsavel?.nome, usuario.nome)
             chamado.responsavel = usuario
             if (chamado.primeiraRespostaEm == null) {
-                chamado.primeiraRespostaEm = agora()
+                chamado.primeiraRespostaEm = agora
             }
             return chamadoViewMapper.map(chamado)
         }
@@ -213,7 +213,7 @@ class ChamadoService(
             )
             chamado.prioridade = novaPrioridade
 
-            chamado.prazoPrimeiraResposta = chamado.abertoEm.plusHours(novaPrioridade.prioridadeId.toLong())
+            chamado.prazoPrimeiraResposta = chamado.abertoEm.plusHours(novaPrioridade.horasPrimeiraResposta.toLong())
             chamado.prazoSolucao = chamado.abertoEm
                 .plusHours(novaPrioridade.horasSolucao.toLong())
                 .plus(totalPausado(chamado))
@@ -307,7 +307,7 @@ class ChamadoService(
             .orElseThrow { RecursoNaoEncontradoException("Técnico não encontrado") }
 
         if (novoResponsavel.perfil != Perfil.TECNICO || !novoResponsavel.ativo) {
-            throw RegraNegocioException("RN-008", "Apenas técnicos ativos podem transferir o chamado")
+            throw RegraNegocioException("RN-008", "A transferência só pode ir para um técnico ativo")
         }
         if (novoResponsavel.usuarioId == responsavelAtual.usuarioId) {
             throw RegraNegocioException("RN-008", "O técnico ativo tem que ser diferente do atual")
@@ -348,6 +348,7 @@ class ChamadoService(
 
         if (usuario.perfil == Perfil.SOLICITANTE && chamado.status == Status.AGUARDANDO_SOLICITANTE) {
             mudarStatus(chamado, Status.EM_ATENDIMENTO, usuario)
+            encerrarPausa(chamado)
         }
         return comentarioViewMapper.map(comentario)
     }
@@ -356,8 +357,8 @@ class ChamadoService(
     private fun gerarNumero(abertoEm: OffsetDateTime): String {
         val ano = abertoEm.atZoneSameInstant(ZoneId.of("America/Sao_Paulo")).year
 
-        val sequencia = sequenciaRepository.buscar(ano.toLong())
-            ?: sequenciaRepository.save(SequenciaChamado(ano = ano.toLong(), ultimoNumero = 0))
+        val sequencia = sequenciaRepository.buscar(ano)
+            ?: sequenciaRepository.save(SequenciaChamado(ano = ano, ultimoNumero = 0))
 
         sequencia.ultimoNumero += 1
         return "$ano-${sequencia.ultimoNumero.toString().padStart(5, '0')}"
@@ -395,9 +396,9 @@ class ChamadoService(
         }
     }
 
-    private fun exigePerfil(usuario: Usuario, regra: String, mensage: String, vararg perfis: Perfil) {
+    private fun exigePerfil(usuario: Usuario, regra: String, mensagem: String, vararg perfis: Perfil) {
         if (usuario.perfil !in perfis) {
-            throw RegraNegocioException(regra, mensage)
+            throw RegraNegocioException(regra, mensagem)
         }
     }
 
@@ -410,18 +411,19 @@ class ChamadoService(
     }
 
     private fun encerrarPausa(chamado: Chamado) {
-        val pausa = pausaRepository.findByChamadoAndPausa(chamado) ?: return
+        val pausa = pausaRepository.findByChamadoAndFimIsNull(chamado) ?: return
         val agora = agora()
         pausa.fim = agora
         chamado.prazoSolucao = chamado.prazoSolucao.plus(Duration.between(pausa.inicio, agora))
     }
 
+    @Transactional
     fun fecharResolvidos() {
         val agora = agora()
-        chamadoRepository.findByStatusResolvido(Status.RESOLVIDO, agora.minusDays(7))
+        chamadoRepository.findByStatusAndResolvidoEmBefore(Status.RESOLVIDO, agora.minusDays(7))
             .forEach { chamado ->
                 mudarStatus(chamado, Status.FECHADO, null)
-                chamado.fechadoEm
+                chamado.fechadoEm = agora
             }
     }
 
@@ -461,7 +463,10 @@ class ChamadoService(
     private fun mudarStatus(chamado: Chamado, novoStatus: Status, usuario: Usuario?, observacao: String? = null) {
         val permitidos = transicoesValidas.getValue(chamado.status)
         if (novoStatus !in permitidos) {
-            throw RegraNegocioException("RN-005", "A transição não é permitida")
+            throw RegraNegocioException(
+                "RN-005",
+                "\"A transição de \${chamado.status} para \$novoStatus não é permitida\""
+            )
         } else {
             registrarHistorico(chamado, usuario, Campo.STATUS, chamado.status.name, novoStatus.name, observacao)
             chamado.status = novoStatus
