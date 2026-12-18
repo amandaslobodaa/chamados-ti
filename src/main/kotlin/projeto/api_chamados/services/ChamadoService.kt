@@ -243,6 +243,17 @@ class ChamadoService(
         return chamadoViewMapper.map(chamado)
     }
 
+    @Transactional
+    fun confirmarSolucao(id: Long, emailLogado: String): ChamadoView{
+        val usuario = buscarUsuario(emailLogado)
+        exigePerfil(usuario, "RN-012", "Só o solicitante pode confirmar a solução", Perfil.SOLICITANTE)
+        val chamado = buscarChamadoVisivel(id, usuario)
+
+        mudarStatus(chamado, Status.FECHADO, usuario)
+        chamado.fechadoEm = agora()
+        return chamadoViewMapper.map(chamado)
+    }
+
 
     @Transactional
     fun transferirChamado(id: Long, transferencia: TransferirChamado, emailLogado: String): ChamadoView {
