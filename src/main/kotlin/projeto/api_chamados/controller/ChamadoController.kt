@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import projeto.api_chamados.dto.AvaliarChamado
+import projeto.api_chamados.dto.CancelarChamado
 import projeto.api_chamados.dto.ChamadoComentarioView
 import projeto.api_chamados.dto.ChamadoDetalhesView
 import projeto.api_chamados.dto.ChamadoHistoricoView
@@ -27,6 +28,8 @@ import projeto.api_chamados.dto.MudarPrioridade
 import projeto.api_chamados.dto.NovoChamado
 import projeto.api_chamados.dto.NovoChamadoComentario
 import projeto.api_chamados.dto.PedirInformacao
+import projeto.api_chamados.dto.ReabrirChamado
+import projeto.api_chamados.dto.ResolverChamado
 import projeto.api_chamados.dto.TransferirChamado
 import projeto.api_chamados.model.Status
 import projeto.api_chamados.services.ChamadoService
@@ -128,7 +131,7 @@ class ChamadoController(
         return service.mudarPrioridade(chamadoId, dados, authentication.name)
     }
 
-    @PostMapping("/{chamadoId}/pedirInformacao}")
+    @PostMapping("/{chamadoId}/pedir-informacao")
     fun pedirInformacaoSolicitante(
         @PathVariable chamadoId: Long,
         @RequestBody @Valid dados: PedirInformacao,
@@ -137,4 +140,47 @@ class ChamadoController(
         return service.pedirInformacaoSolicitante(chamadoId, dados, authentication.name)
     }
 
+    @PostMapping("/{chamadoId}/resolver")
+    fun resolverChamado(
+        @PathVariable chamadoId: Long,
+        @RequestBody @Valid dados: ResolverChamado,
+        authentication: Authentication
+    ): ChamadoView {
+        return service.resolverChamado(chamadoId, dados, authentication.name)
+    }
+
+    @PostMapping("/{chamadoId}/confirmar")
+    fun confirmarSolucao(
+        @PathVariable chamadoId: Long,
+        authentication: Authentication
+    ): ChamadoView {
+        return service.confirmarSolucao(chamadoId, authentication.name)
+    }
+
+    @PostMapping("/{chamadoId}/reabrir")
+    fun reabrirChamado(
+        @PathVariable chamadoId: Long,
+        @RequestBody @Valid dados: ReabrirChamado,
+        authentication: Authentication
+    ): ChamadoView {
+        return service.reabrirChamado(chamadoId, dados, authentication.name)
+    }
+
+    @PostMapping("/{chamadoId}/cancelar")
+    fun cancelarChamado(
+        @PathVariable chamadoId: Long,
+        @RequestBody @Valid dados: CancelarChamado,
+        authentication: Authentication
+    ): ChamadoView {
+        return service.cancelarChamado(chamadoId, dados, authentication.name)
+    }
+
+    @PostMapping("/{chamadoId}/avaliacao")
+    fun avaliarChamado(
+        @PathVariable chamadoId: Long,
+        @RequestBody @Valid dados: AvaliarChamado,
+        authentication: Authentication
+    ): ChamadoView {
+        return service.avaliarChamado(chamadoId, dados, authentication.name)
+    }
 }
