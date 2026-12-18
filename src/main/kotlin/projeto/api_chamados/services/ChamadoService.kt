@@ -236,6 +236,11 @@ class ChamadoService(
         val chamado = buscarChamadoVisivel(id, usuario)
         exigeChamadoAberto(chamado)
         exigeResponsavel(chamado, usuario)
+
+        mudarStatus(chamado, Status.RESOLVIDO, usuario)
+        chamado.solucao = dados.solucao
+        chamado.resolvidoEm = agora()
+        return chamadoViewMapper.map(chamado)
     }
 
 
