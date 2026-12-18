@@ -8,5 +8,5 @@ import projeto.api_chamados.model.ChamadoPausa
 @Repository
 interface ChamadoPausaRepository : JpaRepository<ChamadoPausa, Long> {
     fun findByChamado(chamado: Chamado): List<ChamadoPausa>
-    fun findByChamadoAndPausa(chamado: Chamado): ChamadoPausa?
+    fun findByChamadoAndFimIsNull(chamado: Chamado): ChamadoPausa?
 }

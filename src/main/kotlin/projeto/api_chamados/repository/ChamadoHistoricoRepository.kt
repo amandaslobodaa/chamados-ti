@@ -5,5 +5,5 @@ import projeto.api_chamados.model.Chamado
 import projeto.api_chamados.model.ChamadoHistorico
 
 interface ChamadoHistoricoRepository : JpaRepository<ChamadoHistorico, Long> {
-    fun findByChamadoOrder(chamado: Chamado): List<ChamadoHistorico>
+    fun findByChamadoOrderByCriadoEmAsc(chamado: Chamado): List<ChamadoHistorico>
 }

@@ -12,5 +12,5 @@ import projeto.api_chamados.model.SequenciaChamado
 interface SequenciaChamadoRepository : JpaRepository<SequenciaChamado, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from SequenciaChamado s where s.ano =: ano")
-    fun buscar(@Param("ano") ano: Long): SequenciaChamado
+    fun buscar(@Param("ano") ano: Int): SequenciaChamado
 }

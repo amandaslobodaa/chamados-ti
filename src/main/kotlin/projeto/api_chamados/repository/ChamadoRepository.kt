@@ -9,5 +9,5 @@ import java.time.OffsetDateTime
 
 @Repository
 interface ChamadoRepository : JpaRepository<Chamado, Long>, JpaSpecificationExecutor<Chamado> {
-    fun findByStatusResolvido(status: Status, limite: OffsetDateTime): List<Chamado>
+    fun findByStatusAndResolvidoEmBefore(status: Status, limite: OffsetDateTime): List<Chamado>
 }
