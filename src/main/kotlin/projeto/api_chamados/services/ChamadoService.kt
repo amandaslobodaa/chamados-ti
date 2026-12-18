@@ -393,6 +393,15 @@ class ChamadoService(
             .fold(Duration.ZERO) { total, duracao -> total.plus(duracao) }
     }
 
+    private fun fecharResolvidos() {
+        val agora = agora()
+        chamadoRepository.findByStatusResolvido(Status.RESOLVIDO, agora.minusDays(7))
+            .forEach { chamado ->
+                mudarStatus(chamado, Status.FECHADO, null)
+                chamado.fechadoEm
+            }
+    }
+
     private fun registrarHistorico(
         chamado: Chamado,
         usuario: Usuario?,
