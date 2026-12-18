@@ -118,7 +118,7 @@ class ChamadoService(
     }
 
     @Transactional(readOnly = true)
-    private fun listarHistorico(id: Long, emailLogado: String): List<ChamadoHistoricoView> {
+    fun listarHistorico(id: Long, emailLogado: String): List<ChamadoHistoricoView> {
         val usuario = buscarUsuario(emailLogado)
         val chamado = buscarChamadoVisivel(id, usuario)
         return historicoRepository.findByChamadoOrder(chamado)
@@ -338,7 +338,7 @@ class ChamadoService(
     }
 
     @Transactional
-    fun comentarChamado(id: Long, dados: NovoChamadoComentario, emailLogado:String): ChamadoComentarioView{
+    fun comentarChamado(id: Long, dados: NovoChamadoComentario, emailLogado: String): ChamadoComentarioView {
         val usuario = buscarUsuario(emailLogado)
         val chamado = buscarChamadoVisivel(id, usuario)
         exigeChamadoAberto(chamado)
