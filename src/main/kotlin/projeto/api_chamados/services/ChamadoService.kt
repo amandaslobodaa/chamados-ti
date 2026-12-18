@@ -14,6 +14,7 @@ import projeto.api_chamados.dto.ChamadoDetalhesView
 import projeto.api_chamados.dto.ChamadoHistoricoView
 import projeto.api_chamados.dto.ChamadoView
 import projeto.api_chamados.dto.NovoChamado
+import projeto.api_chamados.dto.NovoChamadoComentario
 import projeto.api_chamados.dto.PedirInformacao
 import projeto.api_chamados.dto.ReabrirChamado
 import projeto.api_chamados.dto.ResolverChamado
@@ -325,7 +326,7 @@ class ChamadoService(
         val chamado = buscarChamadoVisivel(id, usuario)
 
         if (chamado.status != Status.FECHADO) {
-            throw RegraNegocioException("RN-015", "O chamado só pode ser avaliado depois do chamado estar fechado")
+            throw RegraNegocioException("RN-015", "O chamado só pode ser avaliado depois de estar fechado")
         }
         if (chamado.avaliacaoNota != null) {
             throw RegraNegocioException("RN-015", "O chamado só pode ser avaliado uma vez")
@@ -334,6 +335,21 @@ class ChamadoService(
         chamado.avaliacaoComentario = dados.comentario
         chamado.avaliadoEm = agora()
         return chamadoViewMapper.map(chamado)
+    }
+
+    @Transactional
+    fun comentarChamado(id: Long, dados: NovoChamadoComentario, emailLogado:String): ChamadoComentarioView{
+        val usuario = buscarUsuario(emailLogado)
+        val chamado = buscarChamadoVisivel(id, usuario)
+        exigeChamadoAberto(chamado)
+
+        val interno = dados.interno && usuario.perfil != Perfil.SOLICITANTE
+        val comentario = salvarComentario(chamado, usuario, dados.texto, interno)
+
+        if (usuario.perfil == Perfil.SOLICITANTE && chamado.status == Status.AGUARDANDO_SOLICITANTE) {
+            mudarStatus(chamado, Status.EM_ATENDIMENTO, usuario)
+        }
+        return comentarioViewMapper.map(comentario)
     }
 
 
@@ -393,7 +409,14 @@ class ChamadoService(
             .fold(Duration.ZERO) { total, duracao -> total.plus(duracao) }
     }
 
-    private fun fecharResolvidos() {
+    private fun encerrarPausa(chamado: Chamado) {
+        val pausa = pausaRepository.findByChamadoAndPausa(chamado) ?: return
+        val agora = agora()
+        pausa.fim = agora
+        chamado.prazoSolucao = chamado.prazoSolucao.plus(Duration.between(pausa.inicio, agora))
+    }
+
+    fun fecharResolvidos() {
         val agora = agora()
         chamadoRepository.findByStatusResolvido(Status.RESOLVIDO, agora.minusDays(7))
             .forEach { chamado ->
