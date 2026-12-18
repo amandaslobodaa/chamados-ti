@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import projeto.api_chamados.dto.AvaliarChamado
 import projeto.api_chamados.dto.CancelarChamado
 import projeto.api_chamados.dto.MudarPrioridade
 import projeto.api_chamados.dto.ChamadoComentarioView
@@ -314,6 +315,24 @@ class ChamadoService(
         registrarHistorico(chamado, usuario, Campo.RESPONSAVEL, responsavelAtual.nome, novoResponsavel.nome)
         chamado.responsavel = novoResponsavel
         salvarComentario(chamado, usuario, transferencia.motivo, interno = true)
+        return chamadoViewMapper.map(chamado)
+    }
+
+    @Transactional
+    fun avaliarChamado(id: Long, dados: AvaliarChamado, emailLogado: String): ChamadoView {
+        val usuario = buscarUsuario(emailLogado)
+        exigePerfil(usuario, "RN-015", "Só o solicitante pode avaliar o atendimento", Perfil.SOLICITANTE)
+        val chamado = buscarChamadoVisivel(id, usuario)
+
+        if (chamado.status != Status.FECHADO) {
+            throw RegraNegocioException("RN-015", "O chamado só pode ser avaliado depois do chamado estar fechado")
+        }
+        if (chamado.avaliacaoNota != null) {
+            throw RegraNegocioException("RN-015", "O chamado só pode ser avaliado uma vez")
+        }
+        chamado.avaliacaoNota = dados.nota!!.toShort()
+        chamado.avaliacaoComentario = dados.comentario
+        chamado.avaliadoEm = agora()
         return chamadoViewMapper.map(chamado)
     }
 
