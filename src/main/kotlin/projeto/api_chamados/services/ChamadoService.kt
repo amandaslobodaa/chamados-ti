@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import projeto.api_chamados.dto.CancelarChamado
 import projeto.api_chamados.dto.MudarPrioridade
 import projeto.api_chamados.dto.ChamadoComentarioView
 import projeto.api_chamados.dto.ChamadoDetalhesView
@@ -275,6 +276,21 @@ class ChamadoService(
         }
     }
 
+    @Transactional
+    fun cancelarChamado(id: Long, dados: CancelarChamado, emailLogado: String): ChamadoView {
+        val usuario = buscarUsuario(emailLogado)
+        exigePerfil(usuario, "RN-014", "Só o solicitante pode cancelar o chamado", Perfil.SOLICITANTE)
+        val chamado = buscarChamadoVisivel(id, usuario)
+
+        if (chamado.status != Status.ABERTO) {
+            throw RegraNegocioException("RN-014", "Apenas chamados com Status Aberto podem ser cancelados")
+        } else {
+            mudarStatus(chamado, Status.CANCELADO, usuario, dados.motivo)
+            chamado.motivoCancelamento = dados.motivo
+            chamado.canceladoEm = agora()
+            return chamadoViewMapper.map(chamado)
+        }
+    }
 
     @Transactional
     fun transferirChamado(id: Long, transferencia: TransferirChamado, emailLogado: String): ChamadoView {
