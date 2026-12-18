@@ -13,6 +13,7 @@ import projeto.api_chamados.dto.ChamadoHistoricoView
 import projeto.api_chamados.dto.ChamadoView
 import projeto.api_chamados.dto.NovoChamado
 import projeto.api_chamados.dto.PedirInformacao
+import projeto.api_chamados.dto.ReabrirChamado
 import projeto.api_chamados.dto.ResolverChamado
 import projeto.api_chamados.dto.TransferirChamado
 import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
@@ -244,7 +245,7 @@ class ChamadoService(
     }
 
     @Transactional
-    fun confirmarSolucao(id: Long, emailLogado: String): ChamadoView{
+    fun confirmarSolucao(id: Long, emailLogado: String): ChamadoView {
         val usuario = buscarUsuario(emailLogado)
         exigePerfil(usuario, "RN-012", "Só o solicitante pode confirmar a solução", Perfil.SOLICITANTE)
         val chamado = buscarChamadoVisivel(id, usuario)
@@ -252,6 +253,26 @@ class ChamadoService(
         mudarStatus(chamado, Status.FECHADO, usuario)
         chamado.fechadoEm = agora()
         return chamadoViewMapper.map(chamado)
+    }
+
+    @Transactional
+    fun reabrirChamado(id: Long, dados: ReabrirChamado, emailLogado: String): ChamadoView {
+        val usuario = buscarUsuario(emailLogado)
+        exigePerfil(usuario, "RN-013", "Só o solicitante pode reabrir o chamado", Perfil.SOLICITANTE)
+        val chamado = buscarChamadoVisivel(id, usuario)
+
+        val resolvidoEm = chamado.resolvidoEm
+        if (chamado.status == Status.RESOLVIDO
+            && resolvidoEm != null
+            && resolvidoEm.plusDays(7).isBefore(agora())
+        ) {
+            throw RegraNegocioException("RN-012", "O prazo para reabrir o chamado já foi encerrado")
+        } else {
+            mudarStatus(chamado, Status.EM_ATENDIMENTO, usuario, dados.motivo)
+            chamado.resolvidoEm = null
+            chamado.solucao = null
+            return chamadoViewMapper.map(chamado)
+        }
     }
 
 
