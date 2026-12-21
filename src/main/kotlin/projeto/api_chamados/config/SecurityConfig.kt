@@ -16,7 +16,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 import projeto.api_chamados.security.JWTAuthenticationFilter
 
 @Configuration
-class SecurityConfiguration(
+class SecurityConfig(
     private val jwtUtil: JWTUtil
 ) {
     @Bean
@@ -60,6 +60,7 @@ class SecurityConfiguration(
                 authorize("/setores/**", hasRole("ADMIN"))
                 authorize(HttpMethod.GET, "/categorias/**", authenticated)
                 authorize("/categorias/**", hasRole("ADMIN"))
+                authorize("/indicadores/**", hasRole("ADMIN"))
                 authorize(anyRequest, authenticated)
             }
         }
