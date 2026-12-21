@@ -25,6 +25,25 @@ class IndicadorService(
 
     private fun horas(duracao: Duration): Double = duracao.toMinutes() / 60.0
 
+
+    @Transactional
+    private fun listarAtrasados(chamados: List<Chamado>, agora: OffsetDateTime): List<ChamadoAtrasadoView> {
+        val encerrados = setOf(Status.RESOLVIDO, Status.FECHADO, Status.CANCELADO)
+        return chamados
+            .filter { it.status !in encerrados && it.prazoSolucao.isBefore(agora) }
+            .sortedBy { it.prazoSolucao }
+            .map {
+                ChamadoAtrasadoView(
+                    chamadoId = it.chamadoId,
+                    numero = it.numero,
+                    titulo = it.titulo,
+                    status = it.status,
+                    responsavel = it.responsavel?.nome,
+                    prazoSolucao = it.prazoSolucao
+                )
+            }
+    }
+
     private fun totalPorStatus(chamados: List<Chamado>): List<TotalStatusView> {
         return Status.entries.map { status ->
             TotalStatusView(status, chamados.count { it.status == status }.toLong())
