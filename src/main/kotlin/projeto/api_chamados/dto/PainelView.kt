@@ -10,5 +10,5 @@ data class PainelView(
     val totalCategorias: List<TotalCategoriaView>,
     val sla: SLAView,
     val atrasados: List<ChamadoAtrasadoView>,
-    val tecnicos: List<IndicadorView>
+    val tecnicos: List<IndicadorTecnicoView>
 )
