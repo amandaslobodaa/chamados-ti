@@ -9,8 +9,8 @@ import org.springframework.stereotype.Repository
 import projeto.api_chamados.model.SequenciaChamado
 
 @Repository
-interface SequenciaChamadoRepository : JpaRepository<SequenciaChamado, Long> {
+interface SequenciaChamadoRepository : JpaRepository<SequenciaChamado, Int> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select s from SequenciaChamado s where s.ano =: ano")
-    fun buscar(@Param("ano") ano: Int): SequenciaChamado
+    @Query("select s from SequenciaChamado s where s.ano = :ano")
+    fun buscar(@Param("ano") ano: Int): SequenciaChamado?
 }
