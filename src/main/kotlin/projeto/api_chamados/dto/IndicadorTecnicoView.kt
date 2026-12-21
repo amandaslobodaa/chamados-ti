@@ -1,6 +1,6 @@
 package projeto.api_chamados.dto
 
-data class IndicadorView(
+data class IndicadorTecnicoView(
     val tecnicoId: Long,
     val nome: String,
     val chamados: Long,
