@@ -1,40 +1,49 @@
 package projeto.api_chamados.services
 
-import jakarta.transaction.Transactional
-import projeto.api_chamados.dto.ChamadoAtrasadoView
-import projeto.api_chamados.dto.IndicadorTecnicoView
-import projeto.api_chamados.dto.SLAView
-import projeto.api_chamados.dto.TotalCategoriaView
-import projeto.api_chamados.dto.TotalStatusView
+import org.springframework.transaction.annotation.Transactional
+import projeto.api_chamados.dto.*
+import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.model.Chamado
 import projeto.api_chamados.model.Status
 import projeto.api_chamados.repository.ChamadoPausaRepository
 import projeto.api_chamados.repository.ChamadoRepository
 import java.time.Duration
 import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 class IndicadorService(
     private val chamadoRepository: ChamadoRepository,
     private val pausaRepository: ChamadoPausaRepository
 ) {
 
-    private fun arredondar(valor: Double): Double = Math.round(valor * 100) / 100.0
-
-    private fun media(valores: List<Double>): Double? {
-        return if (valores.isEmpty()) null else arredondar(valores.average())
-    }
-
-    private fun horas(duracao: Duration): Double = duracao.toMinutes() / 60.0
-
-    private fun calculoSla(chamados: List<Chamado>): SLAView {
-        val resolvidos = chamados.filter { it.resolvidoEm != null }
-        val noPrazo = resolvidos.count { it.resolvidoEm?.isAfter(it.prazoSolucao) == false }
-        val percentual = if (resolvidos.isEmpty()) {
-            null
+    @Transactional(readOnly = true)
+    fun gerarPainelIndicador(inicio: OffsetDateTime?, fim: OffsetDateTime?): PainelView {
+        val agora = OffsetDateTime.now(ZoneOffset.UTC)
+        val fimPeriodo = fim ?: agora
+        val inicioPeriodo = inicio ?: fimPeriodo.minusDays(30)
+        if (inicioPeriodo.isAfter(fimPeriodo)) {
+            throw RegraNegocioException("PERIODO_INVALIDO", "A data inicial deve ser anterior da data final")
         } else {
-            arredondar(noPrazo * 100.0 / resolvidos.size)
+            val chamados = chamadoRepository.buscarEmPeriodo(inicioPeriodo, fimPeriodo)
+            val pausadoPorChamado: Map<Long, Duration> = pausaRepository
+                .buscarFechadasNoPeriodo(inicioPeriodo, fimPeriodo)
+                .groupBy { it.chamado.chamadoId }
+                .mapValues { (_, pausas) ->
+                    pausas.mapNotNull { pausa -> pausa.fim?.let { Duration.between(pausa.inicio, it) } }
+                        .fold(Duration.ZERO) { total, duracao -> total.plus(duracao) }
+                }
+
+            return PainelView(
+                inicio = inicioPeriodo,
+                fim = fimPeriodo,
+                totalChamados = chamados.size.toLong(),
+                totalStatus = totalPorStatus(chamados),
+                totalCategorias = totalPorCategoria(chamados),
+                sla = calculoSla(chamados),
+                atrasados = listarAtrasados(chamados, agora),
+                tecnicos = calculoTecnicos(chamados, pausadoPorChamado)
+            )
         }
-        return SLAView(resolvidos.size.toLong(), noPrazo.toLong(), percentual)
     }
 
     @Transactional
@@ -53,18 +62,6 @@ class IndicadorService(
                     prazoSolucao = it.prazoSolucao
                 )
             }
-    }
-
-    private fun totalPorStatus(chamados: List<Chamado>): List<TotalStatusView> {
-        return Status.entries.map { status ->
-            TotalStatusView(status, chamados.count { it.status == status }.toLong())
-        }
-    }
-
-    private fun totalPorCategoria(chamados: List<Chamado>): List<TotalCategoriaView> {
-        return chamados.groupBy { it.categoria.nome }
-            .map { (nome, lista) -> TotalCategoriaView(nome, lista.size.toLong()) }
-            .sortedByDescending { it.total }
     }
 
     private fun calculoTecnicos(
@@ -98,6 +95,38 @@ class IndicadorService(
                 )
             }
             .sortedBy { it.nome }
-
     }
+
+    private fun calculoSla(chamados: List<Chamado>): SLAView {
+        val resolvidos = chamados.filter { it.resolvidoEm != null }
+        val noPrazo = resolvidos.count { it.resolvidoEm?.isAfter(it.prazoSolucao) == false }
+        val percentual = if (resolvidos.isEmpty()) {
+            null
+        } else {
+            arredondar(noPrazo * 100.0 / resolvidos.size)
+        }
+        return SLAView(resolvidos.size.toLong(), noPrazo.toLong(), percentual)
+    }
+
+    private fun totalPorStatus(chamados: List<Chamado>): List<TotalStatusView> {
+        return Status.entries.map { status ->
+            TotalStatusView(status, chamados.count { it.status == status }.toLong())
+        }
+    }
+
+    private fun totalPorCategoria(chamados: List<Chamado>): List<TotalCategoriaView> {
+        return chamados.groupBy { it.categoria.nome }
+            .map { (nome, lista) -> TotalCategoriaView(nome, lista.size.toLong()) }
+            .sortedByDescending { it.total }
+    }
+
+    private fun arredondar(valor: Double): Double = Math.round(valor * 100) / 100.0
+
+    private fun media(valores: List<Double>): Double? {
+        return if (valores.isEmpty()) null else arredondar(valores.average())
+    }
+
+    private fun horas(duracao: Duration): Double = duracao.toMinutes() / 60.0
+
+
 }
