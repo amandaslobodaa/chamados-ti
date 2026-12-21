@@ -1,0 +1,56 @@
+package projeto.api_chamados.services
+
+import projeto.api_chamados.dto.IndicadorTecnicoView
+import projeto.api_chamados.model.Chamado
+import projeto.api_chamados.repository.ChamadoPausaRepository
+import projeto.api_chamados.repository.ChamadoRepository
+import java.time.Duration
+
+class IndicadorService(
+    private val chamadoRepository: ChamadoRepository,
+    private val pausaRepository: ChamadoPausaRepository
+) {
+
+    private fun arredondar(valor: Double): Double = Math.round(valor * 100) / 100.0
+
+    private fun media(valores: List<Double>): Double? {
+        return if (valores.isEmpty()) null else arredondar(valores.average())
+    }
+
+    private fun horas(duracao: Duration): Double = duracao.toMinutes() / 60.0
+
+
+    private fun calculoTecnicos(
+        chamados: List<Chamado>,
+        pausadoPorChamado: Map<Long, Duration>
+    ):
+            List<IndicadorTecnicoView> {
+        return chamados
+            .filter { it.responsavel != null }
+            .groupBy { it.responsavel!!.usuarioId }
+            .map { (tecnicoId, lista) ->
+                val primeiraResposta = lista.mapNotNull { chamado ->
+                    chamado.primeiraRespostaEm?.let { horas(Duration.between(chamado.abertoEm, it)) }
+                }
+                val solucao = lista.mapNotNull { chamado ->
+                    chamado.resolvidoEm?.let {
+                        val pausado = pausadoPorChamado[chamado.chamadoId] ?: Duration.ZERO
+                        horas(Duration.between(chamado.abertoEm, it).minus(pausado))
+                    }
+                }
+                val notas = lista.mapNotNull { it.avaliacaoNota?.toDouble() }
+
+                IndicadorTecnicoView(
+                    tecnicoId = tecnicoId,
+                    nome = lista.first().responsavel!!.nome,
+                    chamados = lista.size.toLong(),
+                    mediaPrimeiraResposta = media(primeiraResposta),
+                    mediaSolucao = media(solucao),
+                    mediaAvaliacao = media(notas),
+                    totalAvaliacoes = notas.size.toLong()
+                )
+            }
+            .sortedBy { it.nome }
+
+    }
+}
