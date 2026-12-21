@@ -3,6 +3,7 @@ package projeto.api_chamados.services
 import jakarta.transaction.Transactional
 import projeto.api_chamados.dto.ChamadoAtrasadoView
 import projeto.api_chamados.dto.IndicadorTecnicoView
+import projeto.api_chamados.dto.SLAView
 import projeto.api_chamados.dto.TotalCategoriaView
 import projeto.api_chamados.dto.TotalStatusView
 import projeto.api_chamados.model.Chamado
@@ -25,6 +26,16 @@ class IndicadorService(
 
     private fun horas(duracao: Duration): Double = duracao.toMinutes() / 60.0
 
+    private fun calculoSla(chamados: List<Chamado>): SLAView {
+        val resolvidos = chamados.filter { it.resolvidoEm != null }
+        val noPrazo = resolvidos.count { it.resolvidoEm?.isAfter(it.prazoSolucao) == false }
+        val percentual = if (resolvidos.isEmpty()) {
+            null
+        } else {
+            arredondar(noPrazo * 100.0 / resolvidos.size)
+        }
+        return SLAView(resolvidos.size.toLong(), noPrazo.toLong(), percentual)
+    }
 
     @Transactional
     private fun listarAtrasados(chamados: List<Chamado>, agora: OffsetDateTime): List<ChamadoAtrasadoView> {
