@@ -1,10 +1,16 @@
 package projeto.api_chamados.services
 
+import jakarta.transaction.Transactional
+import projeto.api_chamados.dto.ChamadoAtrasadoView
 import projeto.api_chamados.dto.IndicadorTecnicoView
+import projeto.api_chamados.dto.TotalCategoriaView
+import projeto.api_chamados.dto.TotalStatusView
 import projeto.api_chamados.model.Chamado
+import projeto.api_chamados.model.Status
 import projeto.api_chamados.repository.ChamadoPausaRepository
 import projeto.api_chamados.repository.ChamadoRepository
 import java.time.Duration
+import java.time.OffsetDateTime
 
 class IndicadorService(
     private val chamadoRepository: ChamadoRepository,
@@ -19,6 +25,17 @@ class IndicadorService(
 
     private fun horas(duracao: Duration): Double = duracao.toMinutes() / 60.0
 
+    private fun totalPorStatus(chamados: List<Chamado>): List<TotalStatusView> {
+        return Status.entries.map { status ->
+            TotalStatusView(status, chamados.count { it.status == status }.toLong())
+        }
+    }
+
+    private fun totalPorCategoria(chamados: List<Chamado>): List<TotalCategoriaView> {
+        return chamados.groupBy { it.categoria.nome }
+            .map { (nome, lista) -> TotalCategoriaView(nome, lista.size.toLong()) }
+            .sortedByDescending { it.total }
+    }
 
     private fun calculoTecnicos(
         chamados: List<Chamado>,
