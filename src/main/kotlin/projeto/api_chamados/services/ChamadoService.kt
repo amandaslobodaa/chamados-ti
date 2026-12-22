@@ -7,6 +7,7 @@ import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.multipart.MultipartFile
+import projeto.api_chamados.dto.ArquivoBaixado
 import projeto.api_chamados.dto.AvaliarChamado
 import projeto.api_chamados.dto.CancelarChamado
 import projeto.api_chamados.dto.ChamadoAnexoView
@@ -548,5 +549,20 @@ class ChamadoService(
 
             else -> false
         }
+    }
+
+    @Transactional(readOnly = true)
+    fun baixarAnexos(chamadoId: Long, anexoId: Long, emailLogado: String): ArquivoBaixado {
+        val usuario = buscarUsuario(emailLogado)
+        val chamado = buscarChamadoVisivel(chamadoId, usuario)
+        val anexo = anexoRepository.findById(anexoId)
+            .orElseThrow { RecursoNaoEncontradoException("Anexo não encontrado") }
+        if (anexo.chamado.chamadoId != chamado.chamadoId) {
+            throw RecursoNaoEncontradoException("Anexo não encontrado")
+        }
+        return ArquivoBaixado(
+            armazenamento.carregar(anexo.caminho), anexo.nomeOriginal,
+            anexo.tipoConteudo
+        )
     }
 }
