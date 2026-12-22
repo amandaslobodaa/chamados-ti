@@ -1,5 +1,6 @@
 package projeto.api_chamados.services
 
+import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import projeto.api_chamados.dto.*
 import projeto.api_chamados.exceptions.RegraNegocioException
@@ -11,6 +12,7 @@ import java.time.Duration
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
+@Service
 class IndicadorService(
     private val chamadoRepository: ChamadoRepository,
     private val pausaRepository: ChamadoPausaRepository
@@ -123,10 +125,10 @@ class IndicadorService(
     private fun arredondar(valor: Double): Double = Math.round(valor * 100) / 100.0
 
     private fun media(valores: List<Double>): Double? {
-        return if (valores.isEmpty()) null else arredondar(valores.average())
+        return if (valores.isEmpty()) {
+            null
+        } else arredondar(valores.average())
     }
 
     private fun horas(duracao: Duration): Double = duracao.toMinutes() / 60.0
-
-
 }
