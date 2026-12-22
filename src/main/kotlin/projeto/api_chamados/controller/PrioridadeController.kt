@@ -1,5 +1,6 @@
 package projeto.api_chamados.controller
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import jakarta.validation.Valid
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -17,6 +18,7 @@ import projeto.api_chamados.dto.PrioridadeView
 import projeto.api_chamados.model.Prioridade
 import projeto.api_chamados.services.PrioridadeService
 
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/prioridades")
 class PrioridadeController(

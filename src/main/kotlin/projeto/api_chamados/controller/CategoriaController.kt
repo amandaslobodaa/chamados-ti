@@ -1,5 +1,6 @@
 package projeto.api_chamados.controller
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import jakarta.validation.Valid
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -18,6 +19,7 @@ import projeto.api_chamados.dto.CategoriaView
 import projeto.api_chamados.dto.NovaCategoria
 import projeto.api_chamados.services.CategoriaService
 
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/categorias")
 class CategoriaController(

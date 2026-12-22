@@ -1,5 +1,6 @@
 package projeto.api_chamados.controller
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirements
 import jakarta.validation.Valid
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
@@ -18,6 +19,7 @@ class AuthManagerController(
     private val authenticationManager: AuthenticationManager,
     private val jwtUtil: JWTUtil
 ) {
+    @SecurityRequirements
     @PostMapping
     fun logar(@RequestBody @Valid login: Login): Token {
         val authentication = authenticationManager.authenticate(

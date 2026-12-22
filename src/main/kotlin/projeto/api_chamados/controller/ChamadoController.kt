@@ -1,5 +1,6 @@
 package projeto.api_chamados.controller
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import jakarta.validation.Valid
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -35,6 +36,7 @@ import projeto.api_chamados.model.Status
 import projeto.api_chamados.services.ChamadoService
 import java.time.OffsetDateTime
 
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/chamados")
 class ChamadoController(

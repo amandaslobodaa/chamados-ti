@@ -1,5 +1,6 @@
 package projeto.api_chamados.controller
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
@@ -9,6 +10,7 @@ import projeto.api_chamados.dto.PainelView
 import projeto.api_chamados.services.IndicadorService
 import java.time.OffsetDateTime
 
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/indicadores")
 class IndicadorController(
