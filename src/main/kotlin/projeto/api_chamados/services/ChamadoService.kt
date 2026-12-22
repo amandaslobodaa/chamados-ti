@@ -532,4 +532,21 @@ class ChamadoService(
         )
     }
 
+    private fun conferirBytes(arquivo: MultipartFile, tipo: String): Boolean {
+        val inicio = arquivo.inputStream.use { it.readNBytes(4) }
+        return when (tipo) {
+            "image/jpeg" -> inicio.size >= 3 && inicio[0] == 0xFF.toByte()
+                    && inicio[1] == 0xD8.toByte() && inicio[2] == 0xFF.toByte()
+
+            "image/png" -> inicio.size >= 4 &&
+                    inicio[0] == 0x89.toByte() && inicio[1] == 0x50.toByte()
+                    && inicio[2] == 0x4E.toByte() && inicio[3] == 0x4E.toByte()
+
+            "application/pdf" -> inicio.size >= 4 &&
+                    inicio[0] == 0x25.toByte() && inicio[1] == 0x50.toByte() &&
+                    inicio[2] == 0x44.toByte() && inicio[3] == 0x46.toByte()
+
+            else -> false
+        }
+    }
 }
