@@ -34,6 +34,7 @@ import projeto.api_chamados.model.ArmazenamentoArquivos
 import projeto.api_chamados.model.Campo
 import projeto.api_chamados.model.Categoria
 import projeto.api_chamados.model.Chamado
+import projeto.api_chamados.model.ChamadoAnexo
 import projeto.api_chamados.model.ChamadoComentario
 import projeto.api_chamados.model.ChamadoHistorico
 import projeto.api_chamados.model.ChamadoPausa
@@ -529,7 +530,7 @@ class ChamadoService(
         private val extensoes = mapOf(
             "image/jpeg" to "jpg",
             "image/png" to "png",
-            "applicaiton/pdf" to "pdf"
+            "application/pdf" to "pdf"
         )
     }
 
@@ -541,7 +542,7 @@ class ChamadoService(
 
             "image/png" -> inicio.size >= 4 &&
                     inicio[0] == 0x89.toByte() && inicio[1] == 0x50.toByte()
-                    && inicio[2] == 0x4E.toByte() && inicio[3] == 0x4E.toByte()
+                    && inicio[2] == 0x4E.toByte() && inicio[3] == 0x47.toByte()
 
             "application/pdf" -> inicio.size >= 4 &&
                     inicio[0] == 0x25.toByte() && inicio[1] == 0x50.toByte() &&
@@ -567,10 +568,57 @@ class ChamadoService(
     }
 
     @Transactional(readOnly = true)
-    fun listarAnexos(id: Long, emailLogado: String): List<ChamadoAnexoView>{
+    fun listarAnexos(id: Long, emailLogado: String): List<ChamadoAnexoView> {
         val usuario = buscarUsuario(emailLogado)
         val chamado = buscarChamadoVisivel(id, usuario)
         return anexoRepository.findByChamadoOrderByCriadoEmAsc(chamado)
             .map { anexoViewMapper.map(it) }
+    }
+
+    @Transactional
+    fun anexarArquivo(id: Long, arquivo: MultipartFile, emailLogado: String): ChamadoAnexoView {
+        val usuario = buscarUsuario(emailLogado)
+        val chamado = buscarChamadoVisivel(id, usuario)
+        exigeChamadoAberto(chamado)
+
+        if (arquivo.isEmpty) {
+            throw RegraNegocioException("RN-018", "O arquivo está vazio")
+        }
+        if (anexoRepository.countByChamado(chamado) >= anexosMax) {
+            throw RegraNegocioException("RN-018", "O chamado só pode ter até 5 anexos")
+        }
+        if (arquivo.size > tamanhoMax) {
+            throw RegraNegocioException("RN-018", "O arquivo deve ter no máximo 5MB")
+        }
+        val tipo = arquivo.contentType ?: ""
+        val extensao = extensoes[tipo]
+            ?: throw RegraNegocioException("RN-018", "O arquivo deve ser JPG, PNG ou PDF")
+        if (!conferirBytes(arquivo, tipo)) {
+            throw RegraNegocioException("RN-018", "O conteúdo do arquivo não corresponde ao tipo")
+        }
+        val nomeOriginal = (arquivo.originalFilename ?: "arquivo.$extensao")
+            .substringAfterLast('/')
+            .substringAfterLast('\\')
+            .take(200)
+
+        val nomeGravado = armazenamento.salvarArquivo(arquivo, extensao)
+        try {
+            val anexo = anexoRepository.saveAndFlush(
+                ChamadoAnexo(
+                    chamado = chamado,
+                    enviadoPor = usuario,
+                    nomeOriginal = nomeOriginal,
+                    tipoConteudo = tipo,
+                    tamanhoBytes = arquivo.size,
+                    caminho = nomeGravado,
+                    criadoEm = agora()
+                )
+            )
+
+            return anexoViewMapper.map(anexo)
+        } catch (e: Exception) {
+            armazenamento.apagar(nomeGravado)
+            throw e
+        }
     }
 }
