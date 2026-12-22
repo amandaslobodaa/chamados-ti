@@ -6,8 +6,10 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.multipart.MultipartFile
 import projeto.api_chamados.dto.AvaliarChamado
 import projeto.api_chamados.dto.CancelarChamado
+import projeto.api_chamados.dto.ChamadoAnexoView
 import projeto.api_chamados.dto.MudarPrioridade
 import projeto.api_chamados.dto.ChamadoComentarioView
 import projeto.api_chamados.dto.ChamadoDetalhesView
@@ -21,11 +23,13 @@ import projeto.api_chamados.dto.ResolverChamado
 import projeto.api_chamados.dto.TransferirChamado
 import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
 import projeto.api_chamados.exceptions.RegraNegocioException
+import projeto.api_chamados.mapper.ChamadoAnexoViewMapper
 import projeto.api_chamados.mapper.ChamadoComentarioViewMapper
 import projeto.api_chamados.mapper.ChamadoDetalhesViewMapper
 import projeto.api_chamados.mapper.ChamadoHistoricoViewMapper
 import projeto.api_chamados.mapper.ChamadoMapper
 import projeto.api_chamados.mapper.ChamadoViewMapper
+import projeto.api_chamados.model.ArmazenamentoArquivos
 import projeto.api_chamados.model.Campo
 import projeto.api_chamados.model.Categoria
 import projeto.api_chamados.model.Chamado
@@ -38,6 +42,7 @@ import projeto.api_chamados.model.SequenciaChamado
 import projeto.api_chamados.model.Status
 import projeto.api_chamados.model.Usuario
 import projeto.api_chamados.repository.CategoriaRepository
+import projeto.api_chamados.repository.ChamadoAnexoRepository
 import projeto.api_chamados.repository.ChamadoComentarioRepository
 import projeto.api_chamados.repository.ChamadoHistoricoRepository
 import projeto.api_chamados.repository.ChamadoPausaRepository
@@ -64,7 +69,10 @@ class ChamadoService(
     private val chamadoViewMapper: ChamadoViewMapper,
     private val chamadoDetalhesViewMapper: ChamadoDetalhesViewMapper,
     private val comentarioViewMapper: ChamadoComentarioViewMapper,
-    private val historicoViewMapper: ChamadoHistoricoViewMapper
+    private val historicoViewMapper: ChamadoHistoricoViewMapper,
+    private val anexoRepository: ChamadoAnexoRepository,
+    private val anexoViewMapper: ChamadoAnexoViewMapper,
+    private val armazenamento: ArmazenamentoArquivos
 ) {
     private val transicoesValidas: Map<Status, Set<Status>> = mapOf(
         Status.ABERTO to setOf(Status.EM_ATENDIMENTO, Status.CANCELADO),
@@ -353,7 +361,6 @@ class ChamadoService(
         return comentarioViewMapper.map(comentario)
     }
 
-
     private fun gerarNumero(abertoEm: OffsetDateTime): String {
         val ano = abertoEm.atZoneSameInstant(ZoneId.of("America/Sao_Paulo")).year
 
@@ -362,7 +369,6 @@ class ChamadoService(
 
         sequencia.ultimoNumero += 1
         return "$ano-${sequencia.ultimoNumero.toString().padStart(5, '0')}"
-        //minimo 5 caracteres, se tiver menos completa com 0
     }
 
     private fun buscarUsuario(email: String): Usuario {
@@ -514,6 +520,16 @@ class ChamadoService(
             }
             cb.and(*predicados.toTypedArray())
         }
+    }
+
+    companion object {
+        private const val anexosMax = 5
+        private const val tamanhoMax = 5L * 1024 * 1024
+        private val extensoes = mapOf(
+            "image/jpeg" to "jpg",
+            "image/png" to "png",
+            "applicaiton/pdf" to "pdf"
+        )
     }
 
 }
