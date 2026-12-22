@@ -565,4 +565,12 @@ class ChamadoService(
             anexo.tipoConteudo
         )
     }
+
+    @Transactional(readOnly = true)
+    fun listarAnexos(id: Long, emailLogado: String): List<ChamadoAnexoView>{
+        val usuario = buscarUsuario(emailLogado)
+        val chamado = buscarChamadoVisivel(id, usuario)
+        return anexoRepository.findByChamadoOrderByCriadoEmAsc(chamado)
+            .map { anexoViewMapper.map(it) }
+    }
 }
