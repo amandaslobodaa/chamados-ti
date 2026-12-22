@@ -1,4 +1,4 @@
-package projeto.api_chamados.model
+package projeto.api_chamados.services
 
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.core.io.Resource

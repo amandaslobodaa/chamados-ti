@@ -30,7 +30,6 @@ import projeto.api_chamados.mapper.ChamadoDetalhesViewMapper
 import projeto.api_chamados.mapper.ChamadoHistoricoViewMapper
 import projeto.api_chamados.mapper.ChamadoMapper
 import projeto.api_chamados.mapper.ChamadoViewMapper
-import projeto.api_chamados.model.ArmazenamentoArquivos
 import projeto.api_chamados.model.Campo
 import projeto.api_chamados.model.Categoria
 import projeto.api_chamados.model.Chamado
@@ -473,7 +472,7 @@ class ChamadoService(
         if (novoStatus !in permitidos) {
             throw RegraNegocioException(
                 "RN-005",
-                "\"A transição de \${chamado.status} para \$novoStatus não é permitida\""
+                "A transição de ${chamado.status} para $novoStatus não é permitida"
             )
         } else {
             registrarHistorico(chamado, usuario, Campo.STATUS, chamado.status.name, novoStatus.name, observacao)

@@ -48,7 +48,6 @@ class IndicadorService(
         }
     }
 
-    @Transactional
     private fun listarAtrasados(chamados: List<Chamado>, agora: OffsetDateTime): List<ChamadoAtrasadoView> {
         val encerrados = setOf(Status.RESOLVIDO, Status.FECHADO, Status.CANCELADO)
         return chamados
