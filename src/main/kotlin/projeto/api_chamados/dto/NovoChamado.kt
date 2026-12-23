@@ -6,12 +6,12 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 
 data class NovoChamado(
-    @field:NotBlank(message = "O título não pode estar em branco")
+    @field:NotBlank(message = "O título é obrigatório")
     @field:Size(max = 120, message = "O título deve ter no máximo 120 caracteres")
     val titulo: String,
-    @field:NotBlank(message = "A descrição não pode estar em branco")
+    @field:NotBlank(message = "A descrição é obrigatória")
     val descricao: String,
-    @field:NotNull(message = "A categoria não pode estar em branco")
+    @field:NotNull(message = "A categoria é obrigatória")
     val categoriaId: Long?,
     val solicitanteId: Long? = null
 )

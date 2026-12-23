@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 
 data class AvaliarChamado(
-    @field:NotNull(message = "A nota não pode estar em branco")
+    @field:NotNull(message = "A nota é obrigatória")
     @field:Min(value = 1, message = "A nota não pode ser menor que 1")
     @field:Max(value = 5, message = "A nota não pode ser maior que 5")
     val nota: Int?,
