@@ -181,7 +181,7 @@ class ChamadoService(
     fun assumirChamado(id: Long, emailLogado: String): ChamadoView {
         val usuario = buscarUsuario(emailLogado)
         exigePerfil(
-            usuario, "RN-006", "Só o técnico ou admin assume um chamado",
+            usuario, "RN-006", "Só o técnico ou admin podem assumir um chamado",
             Perfil.TECNICO, Perfil.ADMIN
         )
         val chamado = buscarChamadoVisivel(id, usuario)
@@ -207,7 +207,7 @@ class ChamadoService(
         exigeResponsavel(chamado, usuario)
 
         val novaPrioridade = prioridadeRepository.findById(dados.prioridadeId!!)
-            .orElseThrow { RecursoNaoEncontradoException("Prioridade não existente") }
+            .orElseThrow { RecursoNaoEncontradoException("Prioridade não encontrada") }
         if (!novaPrioridade.ativo) {
             throw RegraNegocioException("PRIORIDADE_INATIVA", "A prioridade está inativa")
         }
@@ -399,7 +399,7 @@ class ChamadoService(
             return
         }
         if (usuario.perfil != Perfil.TECNICO || !estaResponsavel) {
-            throw RegraNegocioException("RN-007", "Só o responsável ou admin pode alterar um chamado")
+            throw RegraNegocioException("RN-007", "Só o responsável ou admin podem alterar um chamado")
         }
     }
 
@@ -584,7 +584,7 @@ class ChamadoService(
             throw RegraNegocioException("RN-018", "O arquivo está vazio")
         }
         if (anexoRepository.countByChamado(chamado) >= anexosMax) {
-            throw RegraNegocioException("RN-018", "O chamado só pode ter até 5 anexos")
+            throw RegraNegocioException("RN-018", "O chamado deve ter no máximo 5 anexos")
         }
         if (arquivo.size > tamanhoMax) {
             throw RegraNegocioException("RN-018", "O arquivo deve ter no máximo 5MB")

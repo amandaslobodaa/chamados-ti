@@ -24,7 +24,7 @@ class IndicadorService(
         val fimPeriodo = fim ?: agora
         val inicioPeriodo = inicio ?: fimPeriodo.minusDays(30)
         if (inicioPeriodo.isAfter(fimPeriodo)) {
-            throw RegraNegocioException("PERIODO_INVALIDO", "A data inicial deve ser anterior da data final")
+            throw RegraNegocioException("PERIODO_INVALIDO", "A data inicial deve ser anterior à data final")
         } else {
             val chamados = chamadoRepository.buscarEmPeriodo(inicioPeriodo, fimPeriodo)
             val pausadoPorChamado: Map<Long, Duration> = pausaRepository

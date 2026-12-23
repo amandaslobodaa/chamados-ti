@@ -11,7 +11,7 @@ class UsuarioDetailsService(
 ) : UserDetailsService {
     override fun loadUserByUsername(username: String): UsuarioDetails {
         val usuario = usuarioRepository.findByEmail(username)
-            ?: throw UsernameNotFoundException("Usuário não existente")
+            ?: throw UsernameNotFoundException("Usuário não encontrado")
         return UsuarioDetails(usuario)
     }
 }

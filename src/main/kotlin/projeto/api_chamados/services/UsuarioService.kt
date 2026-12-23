@@ -62,10 +62,8 @@ class UsuarioService(
         } else {
             val setor = setorRepository.findById(novoUsuario.setor)
                 .orElseThrow { RecursoNaoEncontradoException("Setor não encontrado") }
-
             usuario.nome = novoUsuario.nome
             usuario.email = novoUsuario.email
-            usuario.senha = passwordEncoder.encode(novoUsuario.senha)!!
             usuario.perfil = novoUsuario.perfil
             usuario.setor = setor
             usuario.ativo = novoUsuario.ativo

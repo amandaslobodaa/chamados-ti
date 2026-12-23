@@ -6,10 +6,14 @@ import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import projeto.api_chamados.dto.NovoSetor
 import projeto.api_chamados.dto.SetorView
+import projeto.api_chamados.dto.TotalCategoriaView
+import projeto.api_chamados.dto.TotalStatusView
 import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.SetorMapper
 import projeto.api_chamados.mapper.SetorViewMapper
+import projeto.api_chamados.model.Chamado
+import projeto.api_chamados.model.Status
 import projeto.api_chamados.repository.SetorRepository
 
 
@@ -41,6 +45,17 @@ class SetorService(
             val setorAdicionado = repository.save(setor)
             return setorViewMapper.map(setorAdicionado)
         }
+    }
+    private fun totaisPorStatus(chamados: List<Chamado>): List<TotalStatusView> {
+        return Status.entries.map { status ->
+            TotalStatusView(status, chamados.count { it.status == status }.toLong())
+        }
+    }
+
+    private fun totaisPorCategoria(chamados: List<Chamado>): List<TotalCategoriaView> {
+        return chamados.groupBy { it.categoria.nome }
+            .map { (nome, lista) -> TotalCategoriaView(nome, lista.size.toLong()) }
+            .sortedByDescending { it.total }
     }
 
     @Transactional
