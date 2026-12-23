@@ -5,11 +5,11 @@ VALUES ('BAIXA', 1, 24, 72),
        ('URGENTE', 4, 1, 8);
 
 INSERT INTO categoria (nome, prioridade_padrao_id)
-VALUES ('Hardware', (SELECT prioridade_id FROM prioridade WHERE nome = 'Alta')),
-       ('Rede', (SELECT prioridade_id FROM prioridade WHERE nome = 'Alta')),
-       ('Sistema SIGH', (SELECT prioridade_id FROM prioridade WHERE nome = 'Média')),
-       ('Acesso e senha', (SELECT prioridade_id FROM prioridade WHERE nome = 'Média')),
-       ('Impressora', (SELECT prioridade_id FROM prioridade WHERE nome = 'Baixa'));
+VALUES ('Hardware', (SELECT prioridade_id FROM prioridade WHERE nome = 'ALTA')),
+       ('Rede', (SELECT prioridade_id FROM prioridade WHERE nome = 'ALTA')),
+       ('Sistema SIGH', (SELECT prioridade_id FROM prioridade WHERE nome = 'MEDIA')),
+       ('Acesso e senha', (SELECT prioridade_id FROM prioridade WHERE nome = 'MEDIA')),
+       ('Impressora', (SELECT prioridade_id FROM prioridade WHERE nome = 'BAIXA'));
 
 INSERT INTO setor (nome)
 VALUES ('TI'),
