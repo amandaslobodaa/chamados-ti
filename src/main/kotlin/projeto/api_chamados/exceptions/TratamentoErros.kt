@@ -13,6 +13,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import org.springframework.web.multipart.MaxUploadSizeExceededException
 import projeto.api_chamados.dto.CampoErroView
 import projeto.api_chamados.dto.ErroView
@@ -72,9 +73,9 @@ class TratamentoErros {
         mensagem = "Corpo da requisição inválido"
     )
 
-    @ExceptionHandler(MethodArgumentNotValidException::class)
+    @ExceptionHandler(MethodArgumentTypeMismatchException::class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    fun parametroInvalido(e: MethodArgumentNotValidException) = ErroView(
+    fun parametroInvalido(e: MethodArgumentTypeMismatchException) = ErroView(
         status = HttpStatus.BAD_REQUEST.value(),
         codigo = "PARAMETRO_INVALIDO",
         mensagem = "Valor inválido"
