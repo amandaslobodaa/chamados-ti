@@ -13,11 +13,14 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
+import projeto.api_chamados.exceptions.AcessoNegado
+import projeto.api_chamados.exceptions.EntryPointJson
 import projeto.api_chamados.security.JWTAuthenticationFilter
 
 @Configuration
 class SecurityConfig(
-    private val jwtUtil: JWTUtil
+    private val jwtUtil: JWTUtil,
+    private val entryPointJson: EntryPointJson, private val acessoNegado: AcessoNegado
 ) {
     @Bean
     fun authenticationManager(authenticationConfiguration: AuthenticationConfiguration): AuthenticationManager {
@@ -45,6 +48,10 @@ class SecurityConfig(
             }
             sessionManagement {
                 sessionCreationPolicy = SessionCreationPolicy.STATELESS
+            }
+            exceptionHandling {
+                authenticationEntryPoint = entryPointJson
+                accessDeniedHandler = acessoNegado
             }
             authorizeHttpRequests {
                 authorize(HttpMethod.OPTIONS, "/**", permitAll)
