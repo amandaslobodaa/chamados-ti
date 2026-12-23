@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import projeto.api_chamados.dto.MudarSenha
 import projeto.api_chamados.dto.NovoUsuario
 import projeto.api_chamados.dto.UsuarioView
 import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
@@ -72,5 +73,18 @@ class UsuarioService(
             val usuarioAtualizado = usuarioRepository.save(usuario)
             return usuarioViewMapper.map(usuarioAtualizado)
         }
+    }
+
+    fun mudarSenha(emailLogado: String, dados: MudarSenha) {
+        val usuario = usuarioRepository.findByEmail(emailLogado)
+            ?: throw RecursoNaoEncontradoException("Usuário não encontrado")
+
+        if (!passwordEncoder.matches(dados.senhaAtual, usuario.senha)) {
+            throw RegraNegocioException("SENHA_INCORRETA", "Senha incorreta")
+        }
+        if (passwordEncoder.matches(dados.novaSenha, usuario.senha)) {
+            throw RegraNegocioException("SENHA_IGUAL", "A nova senha deve ser diferente da atual")
+        }
+        usuario.senha = passwordEncoder.encode(dados.novaSenha)!!
     }
 }
