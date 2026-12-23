@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
 import projeto.api_chamados.model.Chamado
 import projeto.api_chamados.model.Status
+import projeto.api_chamados.model.Usuario
 import java.time.OffsetDateTime
 
 @Repository
@@ -18,4 +19,5 @@ interface ChamadoRepository : JpaRepository<Chamado, Long>, JpaSpecificationExec
         """
     )
     fun buscarEmPeriodo(@Param("inicio") inicio: OffsetDateTime, @Param("fim") fim: OffsetDateTime): List<Chamado>
+    fun countByResponsavelAndStatusIn(responsavel: Usuario, status: Collection<Status>): Long
 }

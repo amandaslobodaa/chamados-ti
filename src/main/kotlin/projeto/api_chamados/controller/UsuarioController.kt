@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder
+import projeto.api_chamados.dto.AtualizarUsuario
 import projeto.api_chamados.dto.NovoUsuario
 import projeto.api_chamados.dto.UsuarioView
 import projeto.api_chamados.services.UsuarioService
@@ -41,9 +42,9 @@ class UsuarioController(
     @PutMapping("/{usuarioId}")
     fun atualizarUsuario(
         @PathVariable usuarioId: Long,
-        @RequestBody @Valid usuarioCadastrado: NovoUsuario
+        @RequestBody @Valid dados: AtualizarUsuario
     ): ResponseEntity<UsuarioView> {
-        val usuarioView = service.atualizarUsuario(usuarioId, usuarioCadastrado)
+        val usuarioView = service.atualizarUsuario(usuarioId, dados)
         return ResponseEntity.ok().body(usuarioView)
     }
 }

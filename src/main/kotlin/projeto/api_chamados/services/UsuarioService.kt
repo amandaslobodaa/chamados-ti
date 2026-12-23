@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import projeto.api_chamados.dto.AtualizarUsuario
 import projeto.api_chamados.dto.MudarSenha
 import projeto.api_chamados.dto.NovoUsuario
 import projeto.api_chamados.dto.UsuarioView
@@ -12,6 +13,9 @@ import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.UsuarioMapper
 import projeto.api_chamados.mapper.UsuarioViewMapper
+import projeto.api_chamados.model.Perfil
+import projeto.api_chamados.model.Status
+import projeto.api_chamados.repository.ChamadoRepository
 import projeto.api_chamados.repository.SetorRepository
 import projeto.api_chamados.repository.UsuarioRepository
 
@@ -19,6 +23,7 @@ import projeto.api_chamados.repository.UsuarioRepository
 class UsuarioService(
     private val usuarioRepository: UsuarioRepository,
     private val setorRepository: SetorRepository,
+    private val chamadoRepository: ChamadoRepository,
     private val usuarioViewMapper: UsuarioViewMapper,
     private val usuarioMapper: UsuarioMapper,
     private val passwordEncoder: PasswordEncoder
@@ -52,21 +57,37 @@ class UsuarioService(
     }
 
     @Transactional
-    fun atualizarUsuario(id: Long, novoUsuario: NovoUsuario): UsuarioView {
+    fun atualizarUsuario(id: Long, dados: AtualizarUsuario): UsuarioView {
         val usuario =
-            usuarioRepository.findById(id).orElseThrow { (RecursoNaoEncontradoException("Usuário não encontrado")) }
-        val usuarioExiste = usuarioRepository.findByEmail(novoUsuario.email)
+            usuarioRepository.findById(id).orElseThrow { RecursoNaoEncontradoException("Usuário não encontrado") }
+        val usuarioExiste = usuarioRepository.findByEmail(dados.email)
 
         if (usuarioExiste != null && usuarioExiste.usuarioId != usuario.usuarioId) {
             throw RegraNegocioException("USUARIO_DUPLICADO", "Usuário já existente")
         } else {
-            val setor = setorRepository.findById(novoUsuario.setor)
+            val setor = setorRepository.findById(dados.setor!!)
                 .orElseThrow { RecursoNaoEncontradoException("Setor não encontrado") }
-            usuario.nome = novoUsuario.nome
-            usuario.email = novoUsuario.email
-            usuario.perfil = novoUsuario.perfil
+            val novoPerfil = dados.perfil!!
+            val novoAtivo = dados.ativo!!
+
+            if (usuario.perfil == Perfil.TECNICO && (!novoAtivo || novoPerfil != Perfil.TECNICO)) {
+                val chamadosAndamento = chamadoRepository.countByResponsavelAndStatusIn(
+                    usuario,
+                    listOf(Status.EM_ATENDIMENTO, Status.AGUARDANDO_SOLICITANTE)
+                )
+                if (chamadosAndamento > 0) {
+                    throw RegraNegocioException(
+                        "RN-021",
+                        "O técnico tem chamados em andamento. Realize a transferência antes de inativa-lo"
+                    )
+                }
+            }
+
+            usuario.nome = dados.nome
+            usuario.email = usuario.email
+            usuario.perfil = novoPerfil
             usuario.setor = setor
-            usuario.ativo = novoUsuario.ativo
+            usuario.ativo = novoAtivo
 
             val usuarioAtualizado = usuarioRepository.save(usuario)
             return usuarioViewMapper.map(usuarioAtualizado)
