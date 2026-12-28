@@ -11,14 +11,12 @@ import projeto.api_chamados.criarEntidadeSetor
 import projeto.api_chamados.criarEntidadeUsuario
 import projeto.api_chamados.criarNovoUsuario
 import projeto.api_chamados.criarUsuarioView
-import projeto.api_chamados.dto.NovoUsuario
 import projeto.api_chamados.mapper.UsuarioMapper
 import projeto.api_chamados.mapper.UsuarioViewMapper
-import projeto.api_chamados.model.Perfil
+import projeto.api_chamados.repository.ChamadoRepository
 import projeto.api_chamados.repository.SetorRepository
 import projeto.api_chamados.repository.UsuarioRepository
 import projeto.api_chamados.services.UsuarioService
-import java.time.OffsetDateTime
 import java.util.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,6 +28,9 @@ class UsuarioServiceTest {
 
         @MockK
         private lateinit var usuarioRepository: UsuarioRepository
+
+        @MockK
+        private lateinit var chamadoRepository: ChamadoRepository
 
         @MockK
         private lateinit var setorRepository: SetorRepository
@@ -50,7 +51,7 @@ class UsuarioServiceTest {
         fun `deve cadastrar usuario`() {
             val setor = criarEntidadeSetor(setorId = 1)
             val dto = criarNovoUsuario(nome = "Tecnico", setor = 1)
-            val senhaHash= "hash123456"
+            val senhaHash = "hash123456"
             val entidadeMapeada = criarEntidadeUsuario(usuarioId = 2, nome = dto.nome, senha = senhaHash, setor = setor)
             val entidadeSalva = criarEntidadeUsuario(usuarioId = 1, nome = dto.nome, senha = senhaHash, setor = setor)
             val viewEsperada = criarUsuarioView(usuarioId = 1, nome = dto.nome)
