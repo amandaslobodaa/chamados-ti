@@ -1,11 +1,8 @@
 package projeto.api_chamados
 
-import projeto.api_chamados.dto.CategoriaView
-import projeto.api_chamados.dto.NovaCategoria
-import projeto.api_chamados.dto.NovaPrioridade
-import projeto.api_chamados.dto.PrioridadeView
-import projeto.api_chamados.model.Categoria
-import projeto.api_chamados.model.Prioridade
+import projeto.api_chamados.dto.*
+import projeto.api_chamados.model.*
+import java.time.OffsetDateTime
 
 fun criarNovaCategoria(
     nome: String = "Sistema SIGH",
@@ -83,5 +80,59 @@ fun criarNovaPrioridade(
     ordem = ordem,
     horasPrimeiraResposta = horasPrimeiraResposta,
     horasSolucao = horasSolucao,
+    ativo = ativo
+)
+
+fun criarNovoUsuario(
+    nome: String = "Tecnico",
+    email: String = "tecnico@email.com",
+    senha: String = "12345678",
+    perfil: Perfil = Perfil.TECNICO,
+    setor: Long = 1,
+    ativo: Boolean = true
+) = NovoUsuario(
+    nome = nome,
+    email = email,
+    senha = senha,
+    perfil = perfil,
+    setor = setor,
+    ativo = ativo
+)
+
+fun criarEntidadeUsuario(
+    usuarioId: Long = 1,
+    nome: String = "Tecnico",
+    email: String = "tecnico@email.com",
+    senha: String = "12345678",
+    perfil: Perfil = Perfil.TECNICO,
+    setor: Setor,
+    ativo: Boolean = true,
+    criadoEm: OffsetDateTime = OffsetDateTime.now()
+) = Usuario(
+    usuarioId = usuarioId,
+    nome = nome,
+    email = email,
+    senha = senha,
+    perfil = perfil,
+    setor = setor,
+    ativo = ativo,
+    criadoEm = criadoEm
+)
+
+fun criarUsuarioView(
+    usuarioId: Long = 2,
+    nome: String = "Tecnico"
+) = UsuarioView(
+    usuarioId = usuarioId,
+    nome = nome
+)
+
+fun criarEntidadeSetor(
+    setorId: Long = 1,
+    nome: String = "TI",
+    ativo: Boolean = true
+) = Setor(
+    setorId = setorId,
+    nome = nome,
     ativo = ativo
 )
