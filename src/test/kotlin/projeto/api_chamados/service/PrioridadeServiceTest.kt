@@ -6,10 +6,12 @@ import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import projeto.api_chamados.criarEntidadePrioridade
 import projeto.api_chamados.criarNovaPrioridade
 import projeto.api_chamados.criarPrioridadeView
+import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.PrioridadeMapper
 import projeto.api_chamados.mapper.PrioridadeViewMapper
 import projeto.api_chamados.repository.PrioridadeRepository
@@ -46,6 +48,21 @@ class PrioridadeServiceTest {
 
         assertEquals(viewEsperada, resultado)
         verify(exactly = 1) { repository.save(entidadeMapeada) }
+    }
+
+    @Test
+    fun `deve lancar excecao quando a prioridade ja existe`() {
+        val dto = criarNovaPrioridade(horasPrimeiraResposta = 2, horasSolucao = 14)
+        val prioridadeExistente = criarEntidadePrioridade(id = 1)
+
+        every { repository.findByNome(dto.nome) } returns prioridadeExistente
+
+        val exception = assertThrows<RegraNegocioException> {
+            service.cadastrarPrioridade(dto)
+        }
+        assertEquals("PRIORIDADE_DUPLICADA", exception.regra)
+        assertEquals("Prioridade já existente", exception.message)
+        verify(exactly = 0) { repository.save(any()) }
     }
 }
 
