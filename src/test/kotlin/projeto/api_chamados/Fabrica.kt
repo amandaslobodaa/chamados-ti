@@ -154,3 +154,91 @@ fun criarNovoSetor(
     nome = nome,
     ativo = ativo
 )
+
+fun criarEntidadeChamado(
+    chamadoId: Long = 1,
+    numero: String = "2026-00082",
+    titulo: String = "Impressora com erro",
+    descricao: String = "Impressora não funciona",
+    status: Status = Status.ABERTO,
+    categoria: Categoria,
+    prioridade: Prioridade,
+    solicitante: Usuario,
+    registradoPor: Usuario,
+    responsavel: Usuario,
+    abertoEm: OffsetDateTime = OffsetDateTime.now(),
+    prazoPrimeiraResposta: OffsetDateTime? = null,
+    prazoSolucao: OffsetDateTime,
+    resolvidoEm: OffsetDateTime? = null,
+    fechadoEm: OffsetDateTime? = null,
+    solucao: String? = null,
+    motivoCancelamento: String? = null,
+    canceladoEm: OffsetDateTime? = null,
+    avaliacaoNota: Short? = null,
+    avaliacaoComentario: String? = null,
+    avaliadoEm: OffsetDateTime? = null,
+    version: Int = 0
+) = Chamado(
+    chamadoId = chamadoId,
+    numero = numero,
+    titulo = titulo,
+    descricao = descricao,
+    status = status,
+    categoria = categoria,
+    prioridade = prioridade,
+    solicitante = solicitante,
+    registradoPor = registradoPor,
+    responsavel = responsavel,
+    abertoEm = abertoEm,
+    prazoPrimeiraResposta = prazoPrimeiraResposta!!,
+    prazoSolucao = prazoSolucao,
+    resolvidoEm = resolvidoEm,
+    fechadoEm = fechadoEm,
+    solucao = solucao,
+    motivoCancelamento = motivoCancelamento,
+    canceladoEm = canceladoEm,
+    avaliacaoNota = avaliacaoNota,
+    avaliacaoComentario = avaliacaoComentario,
+    avaliadoEm = avaliadoEm,
+    version = version
+)
+
+fun criarChamadoView(
+    chamadoId: Long = 1,
+    numero: String = "2026-00082",
+    titulo: String = "Impressora com erro",
+    descricao: String = "Impressora não funciona",
+    status: Status = Status.ABERTO,
+    nomeCategoria: String = "Hardware",
+    prioridade: String = "Media",
+    registradoPor: UsuarioView,
+    responsavel: UsuarioDetalhesView,
+    solucao: String? = null,
+    avaliacaoNota: Short? = null,
+    avaliacaoComentario: String? = null
+) = ChamadoView(
+    chamadoId = chamadoId,
+    numero = numero,
+    titulo = titulo,
+    descricao = descricao,
+    status = status,
+    nomeCategoria = nomeCategoria,
+    prioridade = prioridade,
+    registradoPor = registradoPor,
+    responsavel = responsavel,
+    solucao = solucao,
+    avaliacaoNota = avaliacaoNota,
+    avaliacaoComentario = avaliacaoComentario
+)
+
+fun criarNovoChamado(
+    titulo: String = "Impressora com erro",
+    descricao: String = "Impressora não funciona",
+    categoriaId: Long = 1,
+    solicitanteId: Long = 2
+) = NovoChamado(
+    titulo = titulo,
+    descricao = descricao,
+    categoriaId = categoriaId,
+    solicitanteId = solicitanteId
+)
