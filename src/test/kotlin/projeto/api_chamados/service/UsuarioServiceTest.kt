@@ -23,51 +23,47 @@ import kotlin.test.assertEquals
 
 @ExtendWith(MockKExtension::class)
 class UsuarioServiceTest {
-    @ExtendWith(MockKExtension::class)
-    class UsuarioServiceTest {
 
-        @MockK
-        private lateinit var usuarioRepository: UsuarioRepository
+    @MockK
+    private lateinit var usuarioRepository: UsuarioRepository
 
-        @MockK
-        private lateinit var chamadoRepository: ChamadoRepository
+    @MockK
+    private lateinit var chamadoRepository: ChamadoRepository
 
-        @MockK
-        private lateinit var setorRepository: SetorRepository
+    @MockK
+    private lateinit var setorRepository: SetorRepository
 
-        @MockK
-        private lateinit var usuarioViewMapper: UsuarioViewMapper
+    @MockK
+    private lateinit var usuarioViewMapper: UsuarioViewMapper
 
-        @MockK
-        private lateinit var usuarioMapper: UsuarioMapper
+    @MockK
+    private lateinit var usuarioMapper: UsuarioMapper
 
-        @MockK
-        private lateinit var passwordEncoder: PasswordEncoder
+    @MockK
+    private lateinit var passwordEncoder: PasswordEncoder
 
-        @InjectMockKs
-        private lateinit var service: UsuarioService
+    @InjectMockKs
+    private lateinit var service: UsuarioService
 
-        @Test
-        fun `deve cadastrar usuario`() {
-            val setor = criarEntidadeSetor(setorId = 1)
-            val dto = criarNovoUsuario(nome = "Tecnico", setor = 1)
-            val senhaHash = "hash123456"
-            val entidadeMapeada = criarEntidadeUsuario(usuarioId = 2, nome = dto.nome, senha = senhaHash, setor = setor)
-            val entidadeSalva = criarEntidadeUsuario(usuarioId = 1, nome = dto.nome, senha = senhaHash, setor = setor)
-            val viewEsperada = criarUsuarioView(usuarioId = 1, nome = dto.nome)
+    @Test
+    fun `deve cadastrar usuario`() {
+        val setor = criarEntidadeSetor(setorId = 1)
+        val dto = criarNovoUsuario(nome = "Tecnico", setor = 1)
+        val senhaHash = "hash123456"
+        val entidadeMapeada = criarEntidadeUsuario(usuarioId = 2, nome = dto.nome, senha = senhaHash, setor = setor)
+        val entidadeSalva = criarEntidadeUsuario(usuarioId = 1, nome = dto.nome, senha = senhaHash, setor = setor)
+        val viewEsperada = criarUsuarioView(usuarioId = 1, nome = dto.nome)
 
-            every { usuarioRepository.findByEmail(dto.email) } returns null
-            every { setorRepository.findById(dto.setor) } returns Optional.of(setor)
-            every { passwordEncoder.encode(dto.senha) } returns senhaHash
-            every { usuarioMapper.map(dto, setor, senhaHash) } returns entidadeMapeada
-            every { usuarioRepository.save(entidadeMapeada) } returns entidadeSalva
-            every { usuarioViewMapper.map(entidadeSalva) } returns viewEsperada
+        every { usuarioRepository.findByEmail(dto.email) } returns null
+        every { setorRepository.findById(dto.setor) } returns Optional.of(setor)
+        every { passwordEncoder.encode(dto.senha) } returns senhaHash
+        every { usuarioMapper.map(dto, setor, senhaHash) } returns entidadeMapeada
+        every { usuarioRepository.save(entidadeMapeada) } returns entidadeSalva
+        every { usuarioViewMapper.map(entidadeSalva) } returns viewEsperada
 
-            val resultado = service.cadastrarUsuario(dto)
+        val resultado = service.cadastrarUsuario(dto)
 
-            assertEquals(viewEsperada, resultado)
-            verify(exactly = 1) { usuarioRepository.save(entidadeMapeada) }
-        }
+        assertEquals(viewEsperada, resultado)
+        verify(exactly = 1) { usuarioRepository.save(entidadeMapeada) }
     }
-
 }
