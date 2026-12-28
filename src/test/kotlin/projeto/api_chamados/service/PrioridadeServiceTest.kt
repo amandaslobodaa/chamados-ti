@@ -70,7 +70,6 @@ class PrioridadeServiceTest {
         horasSolucao: Int = 14,
         ativo: Boolean = true
     ) = Prioridade(
-        prioridadeId = id!!,
         nome = nome,
         ordem = ordem,
         horasPrimeiraResposta = horasPrimeiraResposta,
