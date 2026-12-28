@@ -4,16 +4,6 @@ import projeto.api_chamados.dto.*
 import projeto.api_chamados.model.*
 import java.time.OffsetDateTime
 
-fun criarNovaCategoria(
-    nome: String = "Sistema SIGH",
-    prioridadePadraoId: Long,
-    ativo: Boolean = true
-) = NovaCategoria(
-    nome = nome,
-    prioridadePadraoId = prioridadePadraoId,
-    ativo = ativo
-)
-
 fun criarEntidadeCategoria(
     categoriaId: Long = 1,
     nome: String = "Rede",
@@ -38,19 +28,13 @@ fun criarCategoriaView(
     ativo = ativo
 )
 
-fun criarPrioridadeView(
-    id: Long = 2,
-    nome: String = "Média",
-    ordem: Int = 2,
-    horasPrimeiraResposta: Int = 6,
-    horasSolucao: Int = 18,
+fun criarNovaCategoria(
+    nome: String = "Sistema SIGH",
+    prioridadePadraoId: Long,
     ativo: Boolean = true
-) = PrioridadeView(
-    prioridadeId = id,
+) = NovaCategoria(
     nome = nome,
-    ordem = ordem,
-    horasPrimeiraResposta = horasPrimeiraResposta,
-    horasSolucao = horasSolucao,
+    prioridadePadraoId = prioridadePadraoId,
     ativo = ativo
 )
 
@@ -69,6 +53,22 @@ fun criarEntidadePrioridade(
     ativo = ativo
 )
 
+fun criarPrioridadeView(
+    id: Long = 2,
+    nome: String = "Média",
+    ordem: Int = 2,
+    horasPrimeiraResposta: Int = 6,
+    horasSolucao: Int = 18,
+    ativo: Boolean = true
+) = PrioridadeView(
+    prioridadeId = id,
+    nome = nome,
+    ordem = ordem,
+    horasPrimeiraResposta = horasPrimeiraResposta,
+    horasSolucao = horasSolucao,
+    ativo = ativo
+)
+
 fun criarNovaPrioridade(
     nome: String = "Alta",
     ordem: Int = 3,
@@ -80,22 +80,6 @@ fun criarNovaPrioridade(
     ordem = ordem,
     horasPrimeiraResposta = horasPrimeiraResposta,
     horasSolucao = horasSolucao,
-    ativo = ativo
-)
-
-fun criarNovoUsuario(
-    nome: String = "Tecnico",
-    email: String = "tecnico@email.com",
-    senha: String = "12345678",
-    perfil: Perfil = Perfil.TECNICO,
-    setor: Long = 1,
-    ativo: Boolean = true
-) = NovoUsuario(
-    nome = nome,
-    email = email,
-    senha = senha,
-    perfil = perfil,
-    setor = setor,
     ativo = ativo
 )
 
@@ -127,12 +111,46 @@ fun criarUsuarioView(
     nome = nome
 )
 
+fun criarNovoUsuario(
+    nome: String = "Tecnico",
+    email: String = "tecnico@email.com",
+    senha: String = "12345678",
+    perfil: Perfil = Perfil.TECNICO,
+    setor: Long = 1,
+    ativo: Boolean = true
+) = NovoUsuario(
+    nome = nome,
+    email = email,
+    senha = senha,
+    perfil = perfil,
+    setor = setor,
+    ativo = ativo
+)
+
 fun criarEntidadeSetor(
     setorId: Long = 1,
     nome: String = "TI",
     ativo: Boolean = true
 ) = Setor(
     setorId = setorId,
+    nome = nome,
+    ativo = ativo
+)
+
+fun criarSetorView(
+    setorId: Long = 3,
+    nome: String = "TI",
+    ativo: Boolean = true
+) = SetorView(
+    setorId = setorId,
+    nome = nome,
+    ativo = ativo
+)
+
+fun criarNovoSetor(
+    nome: String = "TI",
+    ativo: Boolean = true
+) = NovoSetor(
     nome = nome,
     ativo = ativo
 )
