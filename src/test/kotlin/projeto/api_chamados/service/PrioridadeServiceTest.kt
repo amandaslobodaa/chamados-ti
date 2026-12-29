@@ -64,6 +64,34 @@ class PrioridadeServiceTest {
         assertEquals("Prioridade já existente", exception.message)
         verify(exactly = 0) { repository.save(any()) }
     }
+
+    @Test
+    fun `deve lancar excecao quando horas de solucao forem menores que horas primeira resposta`() {
+        val dto = criarNovaPrioridade(horasPrimeiraResposta = 18, horasSolucao = 6)
+
+        every { repository.findByNome(dto.nome) } returns null
+
+        val exception = assertThrows<RegraNegocioException> {
+            service.cadastrarPrioridade(dto)
+        }
+
+        assertEquals("SLA_INVALIDO", exception.regra)
+        assertEquals("As horas de solução devem ser maiores que as horas da primeira resposta", exception.message)
+        verify(exactly = 0) { repository.save(any()) }
+    }
+
+    @Test
+    fun `deve lancar excecao quando horas de solucao forem iguais que horas primeira resposta`() {
+        val dto = criarNovaPrioridade(horasPrimeiraResposta = 9, horasSolucao = 9)
+        every { repository.findByNome(dto.nome) } returns null
+
+        val exception = assertThrows<RegraNegocioException> {
+            service.cadastrarPrioridade(dto)
+        }
+
+        assertEquals("SLA_INVALIDO", exception.regra)
+        verify(exactly = 0) { repository.save(any()) }
+    }
 }
 
 
