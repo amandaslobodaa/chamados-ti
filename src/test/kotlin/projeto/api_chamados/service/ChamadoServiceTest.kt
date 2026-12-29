@@ -7,9 +7,12 @@ import io.mockk.junit5.MockKExtension
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import projeto.api_chamados.*
 import projeto.api_chamados.dto.UsuarioDetalhesView
+import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.*
 import projeto.api_chamados.model.Categoria
 import projeto.api_chamados.model.Perfil
@@ -111,9 +114,15 @@ class ChamadoServiceTest {
 
     @Test
     fun `RN-001 tecnico abre chamado em nome de um colaborador`() {
-        val tecnico = criarEntidadeUsuario(usuarioId = 1, perfil = Perfil.TECNICO, setor = criarEntidadeSetor(nome = "TI"))
-        val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor(nome = "Financeiro"))
-        val categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = criarEntidadePrioridade())
+        val tecnico =
+            criarEntidadeUsuario(usuarioId = 1, perfil = Perfil.TECNICO, setor = criarEntidadeSetor(nome = "TI"))
+        val solicitante = criarEntidadeUsuario(
+            usuarioId = 2,
+            perfil = Perfil.SOLICITANTE,
+            setor = criarEntidadeSetor(nome = "Financeiro")
+        )
+        val categoria =
+            criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = criarEntidadePrioridade())
         inicioAbertura(tecnico, categoria)
         every { usuarioRepository.findById(2) } returns Optional.of(solicitante)
         val dto = criarNovoChamado(categoriaId = categoria.categoriaId, solicitanteId = 2)
@@ -125,9 +134,14 @@ class ChamadoServiceTest {
     }
 
     @Test
-    fun `RN-001 solicitante abre chamado apenas para si mesmo`(){
-        val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor(nome = "Financeiro"))
-        val categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = criarEntidadePrioridade())
+    fun `RN-001 solicitante abre chamado apenas para si mesmo`() {
+        val solicitante = criarEntidadeUsuario(
+            usuarioId = 2,
+            perfil = Perfil.SOLICITANTE,
+            setor = criarEntidadeSetor(nome = "Financeiro")
+        )
+        val categoria =
+            criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = criarEntidadePrioridade())
         inicioAbertura(solicitante, categoria)
         val dto = criarNovoChamado(categoriaId = categoria.categoriaId, solicitanteId = 77)
 
@@ -139,9 +153,14 @@ class ChamadoServiceTest {
     }
 
     @Test
-    fun `RN-002 numero do chamado e sequencial por ano e reinicia 1 a cada ano`(){
-        val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor(nome = "Financeiro"))
-        val categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = criarEntidadePrioridade())
+    fun `RN-002 numero do chamado e sequencial por ano e reinicia 1 a cada ano`() {
+        val solicitante = criarEntidadeUsuario(
+            usuarioId = 2,
+            perfil = Perfil.SOLICITANTE,
+            setor = criarEntidadeSetor(nome = "Financeiro")
+        )
+        val categoria =
+            criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = criarEntidadePrioridade())
         val sequencia = SequenciaChamado(ano = anoAtual, ultimoNumero = 81)
         inicioAbertura(solicitante, categoria, sequencia)
 
@@ -152,8 +171,12 @@ class ChamadoServiceTest {
     }
 
     @Test
-    fun `RN-003 prioridade inicial é a prioridade padrao da categoria`(){
-        val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor(nome = "Financeiro"))
+    fun `RN-003 prioridade inicial é a prioridade padrao da categoria`() {
+        val solicitante = criarEntidadeUsuario(
+            usuarioId = 2,
+            perfil = Perfil.SOLICITANTE,
+            setor = criarEntidadeSetor(nome = "Financeiro")
+        )
         val prioridade = criarEntidadePrioridade(id = 3)
         val categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = prioridade)
         inicioAbertura(solicitante, categoria)
@@ -164,8 +187,12 @@ class ChamadoServiceTest {
     }
 
     @Test
-    fun `RN-004 o prazo de primeira resposta e de solucao sao calculador a partir da prioridade`(){
-        val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor(nome = "Financeiro"))
+    fun `RN-004 o prazo de primeira resposta e de solucao sao calculador a partir da prioridade`() {
+        val solicitante = criarEntidadeUsuario(
+            usuarioId = 2,
+            perfil = Perfil.SOLICITANTE,
+            setor = criarEntidadeSetor(nome = "Financeiro")
+        )
         val prioridade = criarEntidadePrioridade(horasPrimeiraResposta = 3, horasSolucao = 9)
         val categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = prioridade)
         inicioAbertura(solicitante, categoria)
@@ -174,6 +201,27 @@ class ChamadoServiceTest {
 
         assertEquals(abertoEmSlot.captured.plusHours(3), prazoPrimeiraRespostaSlot.captured)
         assertEquals(abertoEmSlot.captured.plusHours(9), prazoSolucaoSlot.captured)
+    }
+
+    @Test
+    fun `RN-022 categoria inativa nao aparece para abertura de chamado`() {
+        val solicitante = criarEntidadeUsuario(
+            usuarioId = 1,
+            perfil = Perfil.SOLICITANTE,
+            setor = criarEntidadeSetor(nome = "Financeiro")
+        )
+        val categoria =
+            criarEntidadeCategoria(categoriaId = 1, prioridadePadrao = criarEntidadePrioridade(), ativo = false)
+
+        every { usuarioRepository.findByEmail(solicitante.email) } returns solicitante
+        every { categoriaRepository.findById(categoria.categoriaId) } returns Optional.of(categoria)
+
+        val erro = assertThrows<RegraNegocioException> {
+            service.abrirChamado(criarNovoChamado(categoriaId = categoria.categoriaId), solicitante.email)
+        }
+
+        assertEquals("RN-022", erro.regra)
+        verify(exactly = 0) { chamadoRepository.save(any()) }
     }
 
 }
