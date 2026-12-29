@@ -12,6 +12,7 @@ import projeto.api_chamados.criarEntidadeSetor
 import projeto.api_chamados.criarEntidadeUsuario
 import projeto.api_chamados.criarNovoUsuario
 import projeto.api_chamados.criarUsuarioView
+import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.UsuarioMapper
 import projeto.api_chamados.mapper.UsuarioViewMapper
@@ -83,6 +84,22 @@ class UsuarioServiceTest {
 
         assertEquals("USUARIO_DUPLICADO", exception.regra)
         assertEquals("Usuário já existente", exception.message)
+        verify(exactly = 0) { usuarioRepository.save(any()) }
+    }
+
+    @Test
+    fun `deve lancar excecao quando o setor nao for encontrado`() {
+        val dto = criarNovoUsuario(nome = "Solicitante", email = "solicitante@email.com", setor = 102)
+
+        every { usuarioRepository.findByEmail(dto.email) } returns null
+        every { setorRepository.findById(dto.setor) } returns Optional.empty()
+
+        val exception = assertThrows<RecursoNaoEncontradoException> {
+            service.cadastrarUsuario(dto)
+        }
+
+        assertEquals("Setor não encontrado", exception.message)
+        verify(exactly = 0) { passwordEncoder.encode(any()) }
         verify(exactly = 0) { usuarioRepository.save(any()) }
     }
 }
