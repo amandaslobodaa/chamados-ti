@@ -5,6 +5,7 @@ import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import io.mockk.verify
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import projeto.api_chamados.criarEntidadeSetor
 import projeto.api_chamados.criarEntidadeUsuario
@@ -12,6 +13,7 @@ import projeto.api_chamados.criarNovoSetor
 import projeto.api_chamados.criarSetorView
 import projeto.api_chamados.dto.NovoSetor
 import projeto.api_chamados.dto.SetorView
+import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.SetorMapper
 import projeto.api_chamados.mapper.SetorViewMapper
 import projeto.api_chamados.repository.SetorRepository
@@ -52,5 +54,18 @@ class SetorServiceTest {
         verify(exactly = 1) { setorRepository.save(entidadeMapeada)  }
     }
 
+    @Test
+    fun `deve lancar excecao quando o setor ja existe`(){
+        val dto = criarNovoSetor(nome = "TI", ativo = true)
+        val setorExistente = criarEntidadeSetor(setorId = 1, nome = "TI")
 
+        every { setorRepository.findByNome(dto.nome) } returns setorExistente
+
+        val exception = assertThrows<RegraNegocioException> {
+            service.adicionarSetor(dto)
+        }
+        assertEquals("SETOR_DUPLICADO", exception.regra)
+        assertEquals("Setor já existente", exception.message)
+        verify(exactly = 0) { setorRepository.save(any()) }
+    }
 }
