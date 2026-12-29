@@ -14,6 +14,7 @@ import projeto.api_chamados.criarEntidadePrioridade
 import projeto.api_chamados.criarNovaCategoria
 import projeto.api_chamados.criarPrioridadeView
 import projeto.api_chamados.dto.NovaCategoria
+import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.CategoriaMapper
 import projeto.api_chamados.mapper.CategoriaViewMapper
@@ -78,6 +79,21 @@ class CategoriaServiceTest {
 
         assertEquals("CATEGORIA_DUPLICADA", exception.regra)
         assertEquals("Categoria já existente", exception.message)
+        verify(exactly = 0) { categoriaRepository.save(any()) }
+    }
+
+    @Test
+    fun `deve lancar excecao quano a prioridade nao for encontrada`() {
+        val dto = criarNovaCategoria(nome = "Acesso e senha", prioridadePadraoId = 80)
+
+        every { categoriaRepository.findByNome(dto.nome) } returns null
+        every { prioridadeRepository.findById(dto.prioridadePadraoId!!) } returns Optional.empty()
+
+        val exception = assertThrows<RecursoNaoEncontradoException> {
+            service.cadastrarCategoria(dto)
+        }
+
+        assertEquals("Prioridade não encontrada", exception.message)
         verify(exactly = 0) { categoriaRepository.save(any()) }
     }
 }
