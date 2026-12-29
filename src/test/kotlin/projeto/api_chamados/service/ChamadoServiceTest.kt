@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import projeto.api_chamados.*
+import projeto.api_chamados.dto.CancelarChamado
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.*
 import projeto.api_chamados.model.*
@@ -105,6 +106,13 @@ class ChamadoServiceTest {
         every { chamadoViewMapper.map(chamadoSalvo) } returns criarChamadoView()
     }
 
+    private fun inicioAcao(usuario: Usuario, chamado: Chamado) {
+        every { usuarioRepository.findByEmail(usuario.email) } returns usuario
+        every { chamadoRepository.findById(chamado.chamadoId) } returns Optional.of(chamado)
+        every { historicoRepository.save(any()) } answers { firstArg() }
+        every { chamadoViewMapper.map(any()) } returns criarChamadoView()
+    }
+
     @Test
     fun `RN-001 tecnico abre chamado em nome de um colaborador`() {
         val tecnico =
@@ -194,6 +202,21 @@ class ChamadoServiceTest {
 
         assertEquals(abertoEmSlot.captured.plusHours(3), prazoPrimeiraRespostaSlot.captured)
         assertEquals(abertoEmSlot.captured.plusHours(9), prazoSolucaoSlot.captured)
+    }
+
+    @Test
+    fun `RN-014 solicitante só cancela com o chamado em aberto`() {
+        val solicitante =
+            criarEntidadeUsuario(usuarioId = 10, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor())
+        val chamado = criarEntidadeChamado(status = Status.EM_ATENDIMENTO, solicitante = solicitante)
+        inicioAcao(solicitante, chamado)
+
+        val erro = assertThrows<RegraNegocioException> {
+            service.cancelarChamado(chamado.chamadoId, CancelarChamado("Resolvi"), solicitante.email)
+        }
+
+        assertEquals("RN-014", erro.regra)
+        assertEquals(Status.EM_ATENDIMENTO, chamado.status)
     }
 
     @Test
