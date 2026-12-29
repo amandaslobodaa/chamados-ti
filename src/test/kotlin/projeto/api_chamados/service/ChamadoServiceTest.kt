@@ -163,4 +163,17 @@ class ChamadoServiceTest {
         assertSame(prioridade, prioridadeSlot.captured)
     }
 
+    @Test
+    fun `RN-004 o prazo de primeira resposta e de solucao sao calculador a partir da prioridade`(){
+        val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor(nome = "Financeiro"))
+        val prioridade = criarEntidadePrioridade(horasPrimeiraResposta = 3, horasSolucao = 9)
+        val categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = prioridade)
+        inicioAbertura(solicitante, categoria)
+
+        service.abrirChamado(criarNovoChamado(categoriaId = categoria.categoriaId), solicitante.email)
+
+        assertEquals(abertoEmSlot.captured.plusHours(3), prazoPrimeiraRespostaSlot.captured)
+        assertEquals(abertoEmSlot.captured.plusHours(9), prazoSolucaoSlot.captured)
+    }
+
 }
