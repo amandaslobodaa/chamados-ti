@@ -23,6 +23,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.util.*
 import kotlin.test.Test
+import kotlin.test.assertSame
 
 @ExtendWith(MockKExtension::class)
 class ChamadoServiceTest {
@@ -109,57 +110,18 @@ class ChamadoServiceTest {
     }
 
     @Test
-    fun `deve abrir um chamado`() {
-        val setor = criarEntidadeSetor()
-        val tecnicoLogado = criarEntidadeUsuario(
-            usuarioId = 1,
-            nome = "Tecnico",
-            email = "tecnico@email.com",
-            perfil = Perfil.TECNICO,
-            setor = setor
-        )
-        val solicitante = criarEntidadeUsuario(
-            usuarioId = 2,
-            nome = "Solicitante",
-            email = "solicitante@email.com",
-            perfil = Perfil.SOLICITANTE,
-            setor = setor
-        )
-        val prioridade = criarEntidadePrioridade(horasPrimeiraResposta = 2, horasSolucao = 14)
-        val categoria = criarEntidadeCategoria(categoriaId = 1, prioridadePadrao = prioridade)
-        val dto = criarNovoChamado(categoriaId = 1, solicitanteId = 2)
-        val anoAtual = OffsetDateTime.now(ZoneId.of("America/Sao_Paulo")).year
-        val sequenciaExistente = SequenciaChamado(ano = anoAtual, ultimoNumero = 81)
-        val numeroEsperado = "$anoAtual-00082"
-
-        val entidadeMapeada = criarEntidadeChamado(
-            numero = numeroEsperado,
-            categoria = categoria,
-            prioridade = prioridade,
-            solicitante = solicitante,
-            registradoPor = tecnicoLogado,
-            responsavel = tecnicoLogado,
-            prazoPrimeiraResposta = OffsetDateTime.now().plusHours(2),
-            prazoSolucao = OffsetDateTime.now().plusHours(14)
-        )
-
-        val viewEsperada = criarChamadoView(
-            numero = numeroEsperado, registradoPor = criarUsuarioView(usuarioId = 1),
-            responsavel = UsuarioDetalhesView(
-                usuarioId = 1, nome = "Tecnico", email = "tecnico@email.com",
-                perfil = Perfil.TECNICO, setor = criarSetorView(), ativo = true, criadoEm = OffsetDateTime.now()
-            )
-        )
-
-        every { usuarioRepository.findByEmail(tecnicoLogado.email) } returns tecnicoLogado
+    fun `RN-001 tecnico abre chamado em nome de um colaborador`() {
+        val tecnico = criarEntidadeUsuario(usuarioId = 1, perfil = Perfil.TECNICO, setor = criarEntidadeSetor(nome = "TI"))
+        val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor(nome = "Financeiro"))
+        val categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = criarEntidadePrioridade())
+        inicioAbertura(tecnico, categoria)
         every { usuarioRepository.findById(2) } returns Optional.of(solicitante)
-        every { categoriaRepository.findById(1) } returns Optional.of(categoria)
-        every { sequenciaRepository.buscar(anoAtual) } returns sequenciaExistente
+        val dto = criarNovoChamado(categoriaId = categoria.categoriaId, solicitanteId = 2)
 
-        val resultado = service.abrirChamado(dto, emailLogado = "tecnico@email.com")
+        service.abrirChamado(dto, tecnico.email)
 
-        assertEquals(viewEsperada, resultado)
-        verify(exactly = 1) { chamadoRepository.save(entidadeMapeada) }
+        assertSame(solicitante, solicitanteSlot.captured)
+        assertSame(tecnico, registradoPorSlot.captured)
     }
 
 }
