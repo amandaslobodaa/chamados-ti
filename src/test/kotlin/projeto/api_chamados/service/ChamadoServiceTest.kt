@@ -7,6 +7,7 @@ import io.mockk.junit5.MockKExtension
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.assertNotNull
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import projeto.api_chamados.*
@@ -217,6 +218,19 @@ class ChamadoServiceTest {
 
         assertEquals("RN-014", erro.regra)
         assertEquals(Status.EM_ATENDIMENTO, chamado.status)
+    }
+
+    @Test
+    fun `RN-014 solicitante só cancela com motivo obrigatorio`() {
+        val solicitante = criarEntidadeUsuario(usuarioId = 3, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor())
+        val chamado = criarEntidadeChamado(status = Status.ABERTO, solicitante = solicitante)
+        inicioAcao(solicitante, chamado)
+
+        service.cancelarChamado(chamado.chamadoId, CancelarChamado("Abri por engano"), solicitante.email)
+
+        assertEquals(Status.CANCELADO, chamado.status)
+        assertEquals("Abri por engano", chamado.motivoCancelamento)
+        assertNotNull(chamado.canceladoEm)
     }
 
     @Test
