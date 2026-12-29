@@ -33,7 +33,7 @@ class PrioridadeServiceTest {
     private lateinit var service: PrioridadeService
 
     @Test
-    fun `deve cadastrar prioridade`() {
+    fun `RF-06 cadastro de prioridades com prazos de SLA em horas`() {
         val dto = criarNovaPrioridade(horasPrimeiraResposta = 2, horasSolucao = 8)
         val entidadeMapeada = criarEntidadePrioridade(id = null)
         val entidadeSalva = criarEntidadePrioridade(id = 1)

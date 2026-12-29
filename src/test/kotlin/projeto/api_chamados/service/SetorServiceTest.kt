@@ -37,7 +37,7 @@ class SetorServiceTest {
     private lateinit var service: SetorService
 
     @Test
-    fun `deve cadastrar setor`(){
+    fun `RF-04 cadastro de setores`(){
         val dto = criarNovoSetor(nome = "TI", ativo = true)
         val entidadeMapeada = criarEntidadeSetor(setorId = 1, nome = "TI", ativo = true)
         val entidadeSalva = criarEntidadeSetor(setorId = 2)

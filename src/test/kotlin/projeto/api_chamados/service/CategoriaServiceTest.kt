@@ -42,7 +42,7 @@ class CategoriaServiceTest {
     private lateinit var service: CategoriaService
 
     @Test
-    fun `deve cadastrar categoria`() {
+    fun `RF-05 cadastro de categorias com prioridade padrao`() {
         val prioridade = criarEntidadePrioridade(id = 2)
         val dto = NovaCategoria(nome = "Sistema SIGH", prioridadePadraoId = 2, ativo = true)
         val entidadeMapeada =

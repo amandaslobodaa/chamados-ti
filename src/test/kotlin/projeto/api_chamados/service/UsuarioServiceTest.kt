@@ -49,7 +49,7 @@ class UsuarioServiceTest {
     private lateinit var service: UsuarioService
 
     @Test
-    fun `deve cadastrar usuario`() {
+    fun `RF-05 cadastro de setores`() {
         val setor = criarEntidadeSetor(setorId = 1)
         val dto = criarNovoUsuario(nome = "Tecnico", setor = 1)
         val senhaHash = "hash123456"
