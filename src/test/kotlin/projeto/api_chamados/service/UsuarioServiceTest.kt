@@ -5,12 +5,14 @@ import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import io.mockk.verify
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.security.crypto.password.PasswordEncoder
 import projeto.api_chamados.criarEntidadeSetor
 import projeto.api_chamados.criarEntidadeUsuario
 import projeto.api_chamados.criarNovoUsuario
 import projeto.api_chamados.criarUsuarioView
+import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.UsuarioMapper
 import projeto.api_chamados.mapper.UsuarioViewMapper
 import projeto.api_chamados.repository.ChamadoRepository
@@ -65,5 +67,22 @@ class UsuarioServiceTest {
 
         assertEquals(viewEsperada, resultado)
         verify(exactly = 1) { usuarioRepository.save(entidadeMapeada) }
+    }
+
+    @Test
+    fun `deve lancar excecao quando o usuario ja existe`() {
+        val dto = criarNovoUsuario(nome = "Tecnico", email = "tecnico@email.com", setor = 1)
+        val usuarioExistente =
+            criarEntidadeUsuario(nome = "Tecnico", email = "tecnico@email.com", setor = criarEntidadeSetor(setorId = 1))
+
+        every { usuarioRepository.findByEmail(dto.email) } returns usuarioExistente
+
+        val exception = assertThrows<RegraNegocioException> {
+            service.cadastrarUsuario(dto)
+        }
+
+        assertEquals("USUARIO_DUPLICADO", exception.regra)
+        assertEquals("Usuário já existente", exception.message)
+        verify(exactly = 0) { usuarioRepository.save(any()) }
     }
 }
