@@ -4,14 +4,18 @@ import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
+import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.extension.ExtendWith
 import projeto.api_chamados.*
 import projeto.api_chamados.dto.UsuarioDetalhesView
 import projeto.api_chamados.mapper.*
+import projeto.api_chamados.model.Categoria
 import projeto.api_chamados.model.Perfil
+import projeto.api_chamados.model.Prioridade
 import projeto.api_chamados.model.SequenciaChamado
+import projeto.api_chamados.model.Usuario
 import projeto.api_chamados.repository.*
 import projeto.api_chamados.services.ArmazenamentoArquivos
 import projeto.api_chamados.services.ChamadoService
@@ -73,6 +77,36 @@ class ChamadoServiceTest {
 
     @InjectMockKs
     private lateinit var service: ChamadoService
+
+    private val anoAtual = OffsetDateTime.now(ZoneId.of("America/Sao_Paulo")).year
+
+    private val numeroSlot = slot<String>()
+    private val prioridadeSlot = slot<Prioridade>()
+    private val solicitanteSlot = slot<Usuario>()
+    private val registradoPorSlot = slot<Usuario>()
+    private val abertoEmSlot = slot<OffsetDateTime>()
+    private val prazoPrimeiraRespostaSlot = slot<OffsetDateTime>()
+    private val prazoSolucaoSlot = slot<OffsetDateTime>()
+
+    private fun inicioAbertura(
+        usuarioLogado: Usuario, categoria: Categoria,
+        sequencia: SequenciaChamado = SequenciaChamado(ano = anoAtual, ultimoNumero = 81)
+    ) {
+        val chamadoSalvo = criarEntidadeChamado(categoria = categoria)
+        every { usuarioRepository.findByEmail(usuarioLogado.email) } returns usuarioLogado
+        every { categoriaRepository.findById(categoria.categoriaId) } returns Optional.of(categoria)
+        every { sequenciaRepository.buscar(anoAtual) } returns sequencia
+        every {
+            chamadoMapper.map(
+                any(), capture(numeroSlot), any(),
+                capture(prioridadeSlot), capture(solicitanteSlot),
+                capture(registradoPorSlot), capture(abertoEmSlot),
+                capture(prazoPrimeiraRespostaSlot), capture(prazoSolucaoSlot)
+            )
+        } returns chamadoSalvo
+        every { chamadoRepository.save(chamadoSalvo) } returns chamadoSalvo
+        every { chamadoViewMapper.map(chamadoSalvo) } returns criarChamadoView()
+    }
 
     @Test
     fun `deve abrir um chamado`() {
