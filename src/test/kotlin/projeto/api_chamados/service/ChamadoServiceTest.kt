@@ -138,4 +138,17 @@ class ChamadoServiceTest {
         verify(exactly = 0) { usuarioRepository.findById(any<Long>()) }
     }
 
+    @Test
+    fun `RN-002 numero do chamado e sequencial por ano e reinicia 1 a cada ano`(){
+        val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor(nome = "Financeiro"))
+        val categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = criarEntidadePrioridade())
+        val sequencia = SequenciaChamado(ano = anoAtual, ultimoNumero = 81)
+        inicioAbertura(solicitante, categoria, sequencia)
+
+        service.abrirChamado(criarNovoChamado(categoriaId = categoria.categoriaId), solicitante.email)
+
+        assertEquals("$anoAtual-00082", numeroSlot.captured)
+        assertEquals(82, sequencia.ultimoNumero)
+    }
+
 }
