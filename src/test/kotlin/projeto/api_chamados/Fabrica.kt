@@ -3,6 +3,7 @@ package projeto.api_chamados
 import projeto.api_chamados.dto.*
 import projeto.api_chamados.model.*
 import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 fun criarEntidadeCategoria(
     categoriaId: Long = 1,
@@ -161,14 +162,15 @@ fun criarEntidadeChamado(
     titulo: String = "Impressora com erro",
     descricao: String = "Impressora não funciona",
     status: Status = Status.ABERTO,
-    categoria: Categoria,
-    prioridade: Prioridade,
-    solicitante: Usuario,
-    registradoPor: Usuario,
-    responsavel: Usuario,
-    abertoEm: OffsetDateTime = OffsetDateTime.now(),
-    prazoPrimeiraResposta: OffsetDateTime? = null,
-    prazoSolucao: OffsetDateTime,
+    categoria: Categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = criarEntidadePrioridade()),
+    prioridade: Prioridade = categoria.prioridadePadrao,
+    solicitante: Usuario = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor()),
+    registradoPor: Usuario = solicitante,
+    responsavel: Usuario? = null,
+    abertoEm: OffsetDateTime = OffsetDateTime.now(ZoneOffset.UTC),
+    prazoPrimeiraResposta: OffsetDateTime? = abertoEm.plusHours(2),
+    prazoSolucao: OffsetDateTime = abertoEm.plusHours(14),
+    primeiraResposta: OffsetDateTime? = null,
     resolvidoEm: OffsetDateTime? = null,
     fechadoEm: OffsetDateTime? = null,
     solucao: String? = null,
@@ -211,8 +213,8 @@ fun criarChamadoView(
     status: Status = Status.ABERTO,
     nomeCategoria: String = "Hardware",
     prioridade: String = "Media",
-    registradoPor: UsuarioView,
-    responsavel: UsuarioDetalhesView,
+    registradoPor: UsuarioView = criarUsuarioView(),
+    responsavel: UsuarioDetalhesView? = null,
     solucao: String? = null,
     avaliacaoNota: Short? = null,
     avaliacaoComentario: String? = null
@@ -235,7 +237,7 @@ fun criarNovoChamado(
     titulo: String = "Impressora com erro",
     descricao: String = "Impressora não funciona",
     categoriaId: Long = 1,
-    solicitanteId: Long = 2
+    solicitanteId: Long? = null
 ) = NovoChamado(
     titulo = titulo,
     descricao = descricao,
