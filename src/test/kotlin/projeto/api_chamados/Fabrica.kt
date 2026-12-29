@@ -47,6 +47,7 @@ fun criarEntidadePrioridade(
     horasSolucao: Int = 14,
     ativo: Boolean = true
 ) = Prioridade(
+    prioridadeId = id ?: 0,
     nome = nome,
     ordem = ordem,
     horasPrimeiraResposta = horasPrimeiraResposta,
@@ -162,15 +163,23 @@ fun criarEntidadeChamado(
     titulo: String = "Impressora com erro",
     descricao: String = "Impressora não funciona",
     status: Status = Status.ABERTO,
-    categoria: Categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = criarEntidadePrioridade()),
+    categoria: Categoria = criarEntidadeCategoria(
+        categoriaId = 1,
+        nome = "Hardware",
+        prioridadePadrao = criarEntidadePrioridade()
+    ),
     prioridade: Prioridade = categoria.prioridadePadrao,
-    solicitante: Usuario = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor()),
+    solicitante: Usuario = criarEntidadeUsuario(
+        usuarioId = 2,
+        perfil = Perfil.SOLICITANTE,
+        setor = criarEntidadeSetor()
+    ),
     registradoPor: Usuario = solicitante,
     responsavel: Usuario? = null,
     abertoEm: OffsetDateTime = OffsetDateTime.now(ZoneOffset.UTC),
-    prazoPrimeiraResposta: OffsetDateTime? = abertoEm.plusHours(2),
+    prazoPrimeiraResposta: OffsetDateTime = abertoEm.plusHours(2),
     prazoSolucao: OffsetDateTime = abertoEm.plusHours(14),
-    primeiraResposta: OffsetDateTime? = null,
+    primeiraRespostaEm: OffsetDateTime? = null,
     resolvidoEm: OffsetDateTime? = null,
     fechadoEm: OffsetDateTime? = null,
     solucao: String? = null,
@@ -192,8 +201,9 @@ fun criarEntidadeChamado(
     registradoPor = registradoPor,
     responsavel = responsavel,
     abertoEm = abertoEm,
-    prazoPrimeiraResposta = prazoPrimeiraResposta!!,
+    prazoPrimeiraResposta = prazoPrimeiraResposta,
     prazoSolucao = prazoSolucao,
+    primeiraRespostaEm = primeiraRespostaEm,
     resolvidoEm = resolvidoEm,
     fechadoEm = fechadoEm,
     solucao = solucao,
