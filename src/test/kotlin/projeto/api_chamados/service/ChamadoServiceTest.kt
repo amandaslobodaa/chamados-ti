@@ -7,18 +7,12 @@ import io.mockk.junit5.MockKExtension
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import projeto.api_chamados.*
-import projeto.api_chamados.dto.UsuarioDetalhesView
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.*
-import projeto.api_chamados.model.Categoria
-import projeto.api_chamados.model.Perfil
-import projeto.api_chamados.model.Prioridade
-import projeto.api_chamados.model.SequenciaChamado
-import projeto.api_chamados.model.Usuario
+import projeto.api_chamados.model.*
 import projeto.api_chamados.repository.*
 import projeto.api_chamados.services.ArmazenamentoArquivos
 import projeto.api_chamados.services.ChamadoService
@@ -30,7 +24,6 @@ import kotlin.test.assertSame
 
 @ExtendWith(MockKExtension::class)
 class ChamadoServiceTest {
-
     @MockK
     private lateinit var chamadoRepository: ChamadoRepository
 
@@ -155,9 +148,9 @@ class ChamadoServiceTest {
     @Test
     fun `RN-002 numero do chamado e sequencial por ano e reinicia 1 a cada ano`() {
         val solicitante = criarEntidadeUsuario(
-            usuarioId = 2,
+            usuarioId = 5,
             perfil = Perfil.SOLICITANTE,
-            setor = criarEntidadeSetor(nome = "Financeiro")
+            setor = criarEntidadeSetor(nome = "Logistica")
         )
         val categoria =
             criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = criarEntidadePrioridade())
@@ -173,12 +166,12 @@ class ChamadoServiceTest {
     @Test
     fun `RN-003 prioridade inicial é a prioridade padrao da categoria`() {
         val solicitante = criarEntidadeUsuario(
-            usuarioId = 2,
+            usuarioId = 9,
             perfil = Perfil.SOLICITANTE,
-            setor = criarEntidadeSetor(nome = "Financeiro")
+            setor = criarEntidadeSetor(nome = "Contabilidade")
         )
         val prioridade = criarEntidadePrioridade(id = 3)
-        val categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = prioridade)
+        val categoria = criarEntidadeCategoria(categoriaId = 5, nome = "Rede", prioridadePadrao = prioridade)
         inicioAbertura(solicitante, categoria)
 
         service.abrirChamado(criarNovoChamado(categoriaId = categoria.categoriaId), solicitante.email)
@@ -189,12 +182,12 @@ class ChamadoServiceTest {
     @Test
     fun `RN-004 o prazo de primeira resposta e de solucao sao calculador a partir da prioridade`() {
         val solicitante = criarEntidadeUsuario(
-            usuarioId = 2,
+            usuarioId = 6,
             perfil = Perfil.SOLICITANTE,
-            setor = criarEntidadeSetor(nome = "Financeiro")
+            setor = criarEntidadeSetor(nome = "Recursos Humanos")
         )
         val prioridade = criarEntidadePrioridade(horasPrimeiraResposta = 3, horasSolucao = 9)
-        val categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = prioridade)
+        val categoria = criarEntidadeCategoria(categoriaId = 7, nome = "Acesso e senha", prioridadePadrao = prioridade)
         inicioAbertura(solicitante, categoria)
 
         service.abrirChamado(criarNovoChamado(categoriaId = categoria.categoriaId), solicitante.email)
@@ -206,9 +199,9 @@ class ChamadoServiceTest {
     @Test
     fun `RN-022 categoria inativa nao aparece para abertura de chamado`() {
         val solicitante = criarEntidadeUsuario(
-            usuarioId = 1,
+            usuarioId = 4,
             perfil = Perfil.SOLICITANTE,
-            setor = criarEntidadeSetor(nome = "Financeiro")
+            setor = criarEntidadeSetor(nome = "Produção")
         )
         val categoria =
             criarEntidadeCategoria(categoriaId = 1, prioridadePadrao = criarEntidadePrioridade(), ativo = false)
