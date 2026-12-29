@@ -8,11 +8,7 @@ import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
-import projeto.api_chamados.criarCategoriaView
-import projeto.api_chamados.criarEntidadeCategoria
-import projeto.api_chamados.criarEntidadePrioridade
-import projeto.api_chamados.criarNovaCategoria
-import projeto.api_chamados.criarPrioridadeView
+import projeto.api_chamados.*
 import projeto.api_chamados.dto.NovaCategoria
 import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
 import projeto.api_chamados.exceptions.RegraNegocioException
