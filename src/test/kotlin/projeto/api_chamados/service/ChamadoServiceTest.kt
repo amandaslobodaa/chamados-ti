@@ -4,6 +4,7 @@ import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
+import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -12,14 +13,17 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import projeto.api_chamados.*
 import projeto.api_chamados.dto.CancelarChamado
+import projeto.api_chamados.dto.NovoChamadoComentario
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.*
 import projeto.api_chamados.model.*
 import projeto.api_chamados.repository.*
 import projeto.api_chamados.services.ArmazenamentoArquivos
 import projeto.api_chamados.services.ChamadoService
+import java.time.Duration
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.Test
 import kotlin.test.assertSame
@@ -203,6 +207,35 @@ class ChamadoServiceTest {
 
         assertEquals(abertoEmSlot.captured.plusHours(3), prazoPrimeiraRespostaSlot.captured)
         assertEquals(abertoEmSlot.captured.plusHours(9), prazoSolucaoSlot.captured)
+    }
+
+    @Test
+    fun `RN-009 o prazo é estendido pelo tempo total em pausa no aguardando solicitante`() {
+        val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor())
+        val prazoOriginal = OffsetDateTime.now(ZoneOffset.UTC).plusHours(10)
+        val chamado = criarEntidadeChamado(
+            status = Status.AGUARDANDO_SOLICITANTE,
+            solicitante = solicitante,
+            prazoSolucao = prazoOriginal
+        )
+        val pausa = ChamadoPausa(
+            chamado = chamado,
+            inicio = OffsetDateTime.now(ZoneOffset.UTC).minusHours(3), fim = null
+        )
+        inicioAcao(solicitante, chamado)
+
+        every { comentarioRepository.save(any()) } answers { firstArg() }
+        every { pausaRepository.findByChamadoAndFimIsNull(chamado) } returns pausa
+        every { comentarioViewMapper.map(any()) } returns mockk(relaxed = true)
+
+        service.comentarChamado(
+            chamado.chamadoId,
+            NovoChamadoComentario(texto = "comentário", interno = false), solicitante.email
+        )
+
+        assertNotNull(pausa.fim)
+        assertEquals(180, Duration.between(prazoOriginal, chamado.prazoSolucao).toMinutes())
+        assertEquals(Status.EM_ATENDIMENTO, chamado.status)
     }
 
     @Test
