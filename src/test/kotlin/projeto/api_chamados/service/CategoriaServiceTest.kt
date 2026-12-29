@@ -83,7 +83,7 @@ class CategoriaServiceTest {
     }
 
     @Test
-    fun `deve lancar excecao quano a prioridade nao for encontrada`() {
+    fun `deve lancar excecao quando a prioridade nao for encontrada`() {
         val dto = criarNovaCategoria(nome = "Acesso e senha", prioridadePadraoId = 80)
 
         every { categoriaRepository.findByNome(dto.nome) } returns null
