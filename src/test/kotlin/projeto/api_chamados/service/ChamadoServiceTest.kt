@@ -210,6 +210,34 @@ class ChamadoServiceTest {
     }
 
     @Test
+    fun `RN-022 categoria inativa nao aparece para abertura de chamado`() {
+        val solicitante = criarEntidadeUsuario(
+            usuarioId = 4,
+            perfil = Perfil.SOLICITANTE,
+            setor = criarEntidadeSetor(nome = "Produção")
+        )
+        val categoria =
+            criarEntidadeCategoria(categoriaId = 1, prioridadePadrao = criarEntidadePrioridade(), ativo = false)
+
+        every { usuarioRepository.findByEmail(solicitante.email) } returns solicitante
+        every { categoriaRepository.findById(categoria.categoriaId) } returns Optional.of(categoria)
+
+        val erro = assertThrows<RegraNegocioException> {
+            service.abrirChamado(criarNovoChamado(categoriaId = categoria.categoriaId), solicitante.email)
+        }
+
+        assertEquals("RN-022", erro.regra)
+        verify(exactly = 0) { chamadoRepository.save(any()) }
+    }
+
+    @Test
+    fun `RN-008 a transferencia so pode ir para um tecnico ativo diferente do atual`(){
+        val tecnicoAtual = criarEntidadeUsuario(usuarioId = 6, perfil = Perfil.TECNICO, setor = criarEntidadeSetor())
+        val tecnicoAtivo = criarEntidadeUsuario(usuarioId = 6, perfil = Perfil.TECNICO, setor = criarEntidadeSetor())
+    }
+
+
+    @Test
     fun `RN-009 o prazo é estendido pelo tempo total em pausa no aguardando solicitante`() {
         val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor())
         val prazoOriginal = OffsetDateTime.now(ZoneOffset.UTC).plusHours(10)
@@ -266,25 +294,6 @@ class ChamadoServiceTest {
         assertNotNull(chamado.canceladoEm)
     }
 
-    @Test
-    fun `RN-022 categoria inativa nao aparece para abertura de chamado`() {
-        val solicitante = criarEntidadeUsuario(
-            usuarioId = 4,
-            perfil = Perfil.SOLICITANTE,
-            setor = criarEntidadeSetor(nome = "Produção")
-        )
-        val categoria =
-            criarEntidadeCategoria(categoriaId = 1, prioridadePadrao = criarEntidadePrioridade(), ativo = false)
 
-        every { usuarioRepository.findByEmail(solicitante.email) } returns solicitante
-        every { categoriaRepository.findById(categoria.categoriaId) } returns Optional.of(categoria)
-
-        val erro = assertThrows<RegraNegocioException> {
-            service.abrirChamado(criarNovoChamado(categoriaId = categoria.categoriaId), solicitante.email)
-        }
-
-        assertEquals("RN-022", erro.regra)
-        verify(exactly = 0) { chamadoRepository.save(any()) }
-    }
 
 }
