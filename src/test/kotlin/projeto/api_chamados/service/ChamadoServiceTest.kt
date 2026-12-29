@@ -124,4 +124,18 @@ class ChamadoServiceTest {
         assertSame(tecnico, registradoPorSlot.captured)
     }
 
+    @Test
+    fun `RN-001 solicitante abre chamado apenas para si mesmo`(){
+        val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor(nome = "Financeiro"))
+        val categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = criarEntidadePrioridade())
+        inicioAbertura(solicitante, categoria)
+        val dto = criarNovoChamado(categoriaId = categoria.categoriaId, solicitanteId = 77)
+
+        service.abrirChamado(dto, solicitante.email)
+
+        assertSame(solicitante, solicitanteSlot.captured)
+        assertSame(solicitante, registradoPorSlot.captured)
+        verify(exactly = 0) { usuarioRepository.findById(any<Long>()) }
+    }
+
 }
