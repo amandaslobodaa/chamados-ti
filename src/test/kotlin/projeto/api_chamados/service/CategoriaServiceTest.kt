@@ -6,12 +6,15 @@ import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import projeto.api_chamados.criarCategoriaView
 import projeto.api_chamados.criarEntidadeCategoria
 import projeto.api_chamados.criarEntidadePrioridade
+import projeto.api_chamados.criarNovaCategoria
 import projeto.api_chamados.criarPrioridadeView
 import projeto.api_chamados.dto.NovaCategoria
+import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.CategoriaMapper
 import projeto.api_chamados.mapper.CategoriaViewMapper
 import projeto.api_chamados.repository.CategoriaRepository
@@ -59,5 +62,22 @@ class CategoriaServiceTest {
 
         assertEquals(viewEsperada, resultado)
         verify(exactly = 1) { categoriaRepository.save(entidadeMapeada) }
+    }
+
+    @Test
+    fun `deve lancar excecao quando a categoria ja existe`() {
+        val dto = criarNovaCategoria(nome = "Sistema SIGH", prioridadePadraoId = 2)
+        val categoriaExistente =
+            criarEntidadeCategoria(nome = "Sistema SIGH", prioridadePadrao = criarEntidadePrioridade(id = 2))
+
+        every { categoriaRepository.findByNome(dto.nome) } returns categoriaExistente
+
+        val exception = assertThrows<RegraNegocioException> {
+            service.cadastrarCategoria(dto)
+        }
+
+        assertEquals("CATEGORIA_DUPLICADA", exception.regra)
+        assertEquals("Categoria já existente", exception.message)
+        verify(exactly = 0) { categoriaRepository.save(any()) }
     }
 }
