@@ -151,4 +151,16 @@ class ChamadoServiceTest {
         assertEquals(82, sequencia.ultimoNumero)
     }
 
+    @Test
+    fun `RN-003 prioridade inicial é a prioridade padrao da categoria`(){
+        val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor(nome = "Financeiro"))
+        val prioridade = criarEntidadePrioridade(id = 3)
+        val categoria = criarEntidadeCategoria(categoriaId = 1, nome = "Hardware", prioridadePadrao = prioridade)
+        inicioAbertura(solicitante, categoria)
+
+        service.abrirChamado(criarNovoChamado(categoriaId = categoria.categoriaId), solicitante.email)
+
+        assertSame(prioridade, prioridadeSlot.captured)
+    }
+
 }
