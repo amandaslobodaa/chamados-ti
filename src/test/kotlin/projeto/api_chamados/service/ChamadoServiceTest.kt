@@ -421,6 +421,34 @@ class ChamadoServiceTest {
     }
 
     @Test
+    fun `RN-012 a rotina agendada fecha chamados resolvidos com mais de 7 dias`() {
+        val chamado = criarEntidadeChamado(
+            status = Status.RESOLVIDO,
+            resolvidoEm = OffsetDateTime.now(ZoneOffset.UTC).minusDays(8)
+        )
+
+        every { chamadoRepository.findByStatusAndResolvidoEmBefore(Status.RESOLVIDO, any()) } returns listOf(chamado)
+        every { historicoRepository.save(any()) } answers { firstArg() }
+
+        service.fecharResolvidos()
+
+        assertEquals(Status.FECHADO, chamado.status)
+        assertNotNull(chamado.fechadoEm)
+    }
+
+    @Test
+    fun `RN-013 reabrir exige motivo e devolve ao mesmo responsavel com status em atendimento`(){
+        val tecnico = criarEntidadeUsuario(usuarioId = 12, perfil = Perfil.TECNICO)
+        val solicitante = criarEntidadeUsuario(usuarioId = 10, perfil = Perfil.SOLICITANTE)
+        val chamado = criarEntidadeChamado(status = Status.RESOLVIDO, solicitante = solicitante, responsavel = tecnico)
+        inicioAcao(solicitante, chamado)
+
+        service.reabrirChamado(chamado.chamadoId, ReabrirChamado(motivo = "Motivo"), solicitante.email)
+        assertEquals(Status.EM_ATENDIMENTO, chamado.status)
+        assertEquals(tecnico, chamado.responsavel)
+    }
+
+    @Test
     fun `RN-014 solicitante só cancela com o chamado em aberto`() {
         val solicitante =
             criarEntidadeUsuario(usuarioId = 10, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor())
