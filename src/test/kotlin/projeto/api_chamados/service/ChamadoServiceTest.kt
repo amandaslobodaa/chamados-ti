@@ -573,4 +573,21 @@ class ChamadoServiceTest {
         assertEquals("RN-019", erro.regra)
         verify(exactly = 0) { comentarioRepository.save(any()) }
     }
+
+    @Test
+    fun `RN-020 toda mudanca grava um registro no historico com valor antigo e novo`(){
+        val tecnico = criarEntidadeUsuario(usuarioId = 3, perfil = Perfil.TECNICO)
+        val chamado = criarEntidadeChamado(status = Status.ABERTO)
+        inicioAcao(tecnico, chamado)
+
+        val historicos = mutableListOf<ChamadoHistorico>()
+        every { historicoRepository.save(capture(historicos)) } answers { firstArg() }
+
+        service.assumirChamado(chamado.chamadoId, tecnico.email)
+
+        assertEquals(listOf(Campo.STATUS, Campo.RESPONSAVEL), historicos.map { it.campo })
+        assertEquals("ABERTO", historicos[0].valorAnterior)
+        assertEquals("EM_ATENDIMENTO", historicos[0].valorNovo)
+        assertEquals(tecnico.nome, historicos[1].valorNovo)
+    }
 }
