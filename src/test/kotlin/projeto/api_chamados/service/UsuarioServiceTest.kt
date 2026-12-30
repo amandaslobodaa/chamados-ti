@@ -89,6 +89,13 @@ class UsuarioServiceTest {
         verify(exactly = 0) { usuarioRepository.save(any()) }
     }
 
+    @Test
+    fun `RN-021 tecnico sem chamados em andamento pode ser inativado`(){
+        val setor = criarEntidadeSetor(setorId = 9)
+        val tecnico = criarEntidadeUsuario(usuarioId = 18, perfil = Perfil.TECNICO)
+        val dto = criarAtualizarUsuario(email = tecnico.email, perfil = tecnico.perfil, setor = 9, ativo = false)
+
+    }
 
     @Test
     fun `deve lancar excecao quando o usuario ja existe`() {
