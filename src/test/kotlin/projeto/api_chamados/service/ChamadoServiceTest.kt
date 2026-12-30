@@ -439,7 +439,7 @@ class ChamadoServiceTest {
 
 
     @Test
-    fun `RN-013 reabrir exige motivo e devolve ao mesmo responsavel com status em atendimento`(){
+    fun `RN-013 reabrir exige motivo e devolve ao mesmo responsavel com status em atendimento`() {
         val tecnico = criarEntidadeUsuario(usuarioId = 12, perfil = Perfil.TECNICO)
         val solicitante = criarEntidadeUsuario(usuarioId = 10, perfil = Perfil.SOLICITANTE)
         val chamado = criarEntidadeChamado(status = Status.RESOLVIDO, solicitante = solicitante, responsavel = tecnico)
@@ -481,7 +481,7 @@ class ChamadoServiceTest {
     }
 
     @Test
-    fun `RN-015 apenas o solicitante avalia o chamado uma unica vez de 1 a 5`(){
+    fun `RN-015 apenas o solicitante avalia o chamado uma unica vez de 1 a 5`() {
         val solicitante = criarEntidadeUsuario(usuarioId = 33, perfil = Perfil.SOLICITANTE)
         val chamado = criarEntidadeChamado(status = Status.FECHADO, solicitante = solicitante)
         inicioAcao(solicitante, chamado)
@@ -495,5 +495,21 @@ class ChamadoServiceTest {
         }
         assertEquals("RN-015", erro.regra)
         assertEquals(5, chamado.avaliacaoNota)
+    }
+
+    @Test
+    fun `RN-015 o solicitante pode avaliar apenas chamados com status fechado`() {
+        val solicitante = criarEntidadeUsuario(usuarioId = 7, perfil = Perfil.SOLICITANTE)
+        val chamado = criarEntidadeChamado(status = Status.ABERTO, solicitante = solicitante)
+        inicioAcao(solicitante, chamado)
+
+        val erro = assertThrows<RegraNegocioException> {
+            service.avaliarChamado(
+                chamado.chamadoId,
+                AvaliarChamado(nota = 4, comentario = "Muito bom"),
+                solicitante.email
+            )
+        }
+        assertEquals("RN-015", erro.regra)
     }
 }
