@@ -13,6 +13,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import projeto.api_chamados.*
 import projeto.api_chamados.dto.*
+import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.*
 import projeto.api_chamados.model.*
@@ -541,6 +542,18 @@ class ChamadoServiceTest {
 
         verify(exactly = 1) { comentarioRepository.findByChamadoAndInternoFalseOrderByCriadoEmAsc(chamado) }
         verify(exactly = 0) { comentarioRepository.findByChamadoOrderByCriadoEmAsc(any()) }
+    }
+
+    @Test
+    fun `RN-017 o solicitante so ve os proprios chamados `() {
+        val solicitanteOriginal = criarEntidadeUsuario(usuarioId = 7, perfil = Perfil.SOLICITANTE)
+        val solicitanteDiferente = criarEntidadeUsuario(usuarioId = 3, perfil = Perfil.SOLICITANTE)
+        val chamado = criarEntidadeChamado(solicitante = solicitanteOriginal)
+        inicioAcao(solicitanteDiferente, chamado)
+
+        assertThrows<RecursoNaoEncontradoException> {
+            service.buscarChamado(chamado.chamadoId, solicitanteDiferente.email)
+        }
     }
 
     @Test
