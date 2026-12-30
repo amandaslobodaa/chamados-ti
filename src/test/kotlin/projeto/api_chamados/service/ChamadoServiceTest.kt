@@ -243,6 +243,18 @@ class ChamadoServiceTest {
         assertEquals("RN-006", erro.regra)
     }
 
+    @Test
+    fun `RN-006 ao assumir chamado vira responsavel, status muda e data fica gravada`(){
+        val tecnico = criarEntidadeUsuario(usuarioId = 3, perfil = Perfil.TECNICO)
+        val chamado = criarEntidadeChamado(status = Status.ABERTO)
+        inicioAcao(tecnico, chamado)
+
+        service.assumirChamado(chamado.chamadoId, tecnico.email)
+
+        assertSame(tecnico, chamado.responsavel)
+        assertEquals(Status.EM_ATENDIMENTO, chamado.status)
+        assertNotNull(chamado.primeiraRespostaEm)
+    }
 
     @Test
     fun `RN-022 categoria inativa nao aparece para abertura de chamado`() {
