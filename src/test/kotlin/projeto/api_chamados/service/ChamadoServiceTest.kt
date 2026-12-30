@@ -14,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import projeto.api_chamados.*
 import projeto.api_chamados.dto.CancelarChamado
 import projeto.api_chamados.dto.NovoChamadoComentario
+import projeto.api_chamados.dto.ResolverChamado
 import projeto.api_chamados.dto.TransferirChamado
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.*
@@ -197,9 +198,7 @@ class ChamadoServiceTest {
 
     @Test
     fun `RN-004 o prazo de primeira resposta e de solucao sao calculador a partir da prioridade`() {
-        val solicitante = criarEntidadeUsuario(
-            usuarioId = 6,
-            perfil = Perfil.SOLICITANTE,
+        val solicitante = criarEntidadeUsuario(usuarioId = 6, perfil = Perfil.SOLICITANTE,
             setor = criarEntidadeSetor(nome = "Recursos Humanos")
         )
         val prioridade = criarEntidadePrioridade(horasPrimeiraResposta = 3, horasSolucao = 9)
@@ -211,6 +210,21 @@ class ChamadoServiceTest {
         assertEquals(abertoEmSlot.captured.plusHours(3), prazoPrimeiraRespostaSlot.captured)
         assertEquals(abertoEmSlot.captured.plusHours(9), prazoSolucaoSlot.captured)
     }
+
+    @Test
+    fun `RN-005 apenas transicoes de status do ciclo de vida permitidas` (){
+    val admin = criarEntidadeUsuario(usuarioId = 9, perfil = Perfil.ADMIN, setor = criarEntidadeSetor(nome = "Administrativo"))
+    val chamado = criarEntidadeChamado(status = Status.ABERTO)
+    inicioAcao(admin, chamado)
+
+    val erro = assertThrows<RegraNegocioException> {
+        service.resolverChamado(chamado.chamadoId, ResolverChamado("Resolução"), admin.email)
+    }
+
+    assertEquals("RN-005", erro.regra)
+    assertEquals(Status.ABERTO, chamado.status)
+    }
+
 
     @Test
     fun `RN-022 categoria inativa nao aparece para abertura de chamado`() {
