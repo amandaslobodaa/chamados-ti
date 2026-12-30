@@ -8,7 +8,7 @@ import java.time.ZoneOffset
 fun criarEntidadeCategoria(
     categoriaId: Long = 1,
     nome: String = "Rede",
-    prioridadePadrao: Prioridade,
+    prioridadePadrao: Prioridade = criarEntidadePrioridade(),
     ativo: Boolean = true
 ) = Categoria(
     categoriaId = categoriaId,
@@ -91,7 +91,7 @@ fun criarEntidadeUsuario(
     email: String = "tecnico@email.com",
     senha: String = "12345678",
     perfil: Perfil = Perfil.TECNICO,
-    setor: Setor,
+    setor: Setor = criarEntidadeSetor(),
     ativo: Boolean = true,
     criadoEm: OffsetDateTime = OffsetDateTime.now()
 ) = Usuario(
