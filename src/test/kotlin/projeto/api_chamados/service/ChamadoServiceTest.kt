@@ -12,10 +12,7 @@ import org.junit.jupiter.api.assertNotNull
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import projeto.api_chamados.*
-import projeto.api_chamados.dto.CancelarChamado
-import projeto.api_chamados.dto.NovoChamadoComentario
-import projeto.api_chamados.dto.ResolverChamado
-import projeto.api_chamados.dto.TransferirChamado
+import projeto.api_chamados.dto.*
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.*
 import projeto.api_chamados.model.*
@@ -405,7 +402,23 @@ class ChamadoServiceTest {
         assertNotNull(chamado.fechadoEm)
     }
 
+    @Test
+    fun `RN-012 apos 7 dias da solucao nao reabre chamado `() {
+        val solicitante = criarEntidadeUsuario(usuarioId = 12, perfil = Perfil.SOLICITANTE)
+        val chamado = criarEntidadeChamado(
+            status = Status.RESOLVIDO, solicitante = solicitante, resolvidoEm = OffsetDateTime.now(
+                ZoneOffset.UTC
+            ).minusDays(8)
+        )
+        inicioAcao(solicitante, chamado)
 
+        val erro = assertThrows<RegraNegocioException> {
+            service.reabrirChamado(chamado.chamadoId, ReabrirChamado(motivo = "Motivo para reabrir"), solicitante.email)
+        }
+
+        assertEquals("RN-012", erro.regra)
+
+    }
 
     @Test
     fun `RN-014 solicitante só cancela com o chamado em aberto`() {
