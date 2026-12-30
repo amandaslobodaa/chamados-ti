@@ -7,9 +7,7 @@ import io.mockk.junit5.MockKExtension
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.assertNotNull
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
@@ -528,6 +526,21 @@ class ChamadoServiceTest {
         )
 
         assertFalse(comentarioSlot.captured.interno)
+    }
+
+    @Test
+    fun `RN-016 o solicitante nunca ve comentarios internos`() {
+        val solicitante = criarEntidadeUsuario(usuarioId = 22, perfil = Perfil.SOLICITANTE)
+        val chamado = criarEntidadeChamado(solicitante = solicitante)
+
+        every { usuarioRepository.findByEmail(solicitante.email) } returns solicitante
+        every { chamadoRepository.findById(chamado.chamadoId) } returns Optional.of(chamado)
+        every { comentarioRepository.findByChamadoAndInternoFalseOrderByCriadoEmAsc(chamado) } returns emptyList()
+
+        service.listarComentarios(chamado.chamadoId, solicitante.email)
+
+        verify(exactly = 1) { comentarioRepository.findByChamadoAndInternoFalseOrderByCriadoEmAsc(chamado) }
+        verify(exactly = 0) { comentarioRepository.findByChamadoOrderByCriadoEmAsc(any()) }
     }
 
     @Test
