@@ -122,6 +122,23 @@ class ChamadoServiceTest {
         every { chamadoViewMapper.map(any()) } returns criarChamadoView()
     }
 
+    private fun inicioComentario() {
+        every { comentarioRepository.save(capture(comentarioSlot)) } answers { firstArg() }
+        every { comentarioViewMapper.map(any()) } returns criarComentarioView()
+    }
+
+    private fun inicioResposta(solicitante: Usuario, chamado: Chamado, horasEmPausa: Long): ChamadoPausa {
+        val pausa = ChamadoPausa(
+            chamado = chamado,
+            inicio = OffsetDateTime.now(ZoneOffset.UTC).minusHours(horasEmPausa),
+            fim = null
+        )
+        inicioAcao(solicitante, chamado)
+        inicioComentario()
+        every { pausaRepository.findByChamadoAndFimIsNull(chamado) } returns pausa
+        return pausa
+    }
+
     @Test
     fun `RN-001 tecnico abre chamado em nome de um colaborador`() {
         val tecnico =
@@ -244,7 +261,7 @@ class ChamadoServiceTest {
     }
 
     @Test
-    fun `RN-006 ao assumir chamado vira responsavel, status muda e data fica gravada`(){
+    fun `RN-006 ao assumir chamado vira responsavel, status muda e data fica gravada`() {
         val tecnico = criarEntidadeUsuario(usuarioId = 3, perfil = Perfil.TECNICO)
         val chamado = criarEntidadeChamado(status = Status.ABERTO)
         inicioAcao(tecnico, chamado)
@@ -304,9 +321,7 @@ class ChamadoServiceTest {
         val tecnicoNovo = criarEntidadeUsuario(usuarioId = 3, perfil = Perfil.TECNICO, ativo = true)
         val chamado = criarEntidadeChamado(status = Status.EM_ATENDIMENTO, responsavel = tecnicoAtual)
         inicioAcao(tecnicoAtual, chamado)
-
-        every { comentarioRepository.save(capture(comentarioSlot)) } answers { firstArg() }
-        every { comentarioViewMapper.map(any()) } returns criarComentarioView()
+        inicioComentario()
 
         every { usuarioRepository.findById(3) } returns Optional.of(tecnicoNovo)
         service.transferirChamado(
@@ -348,6 +363,20 @@ class ChamadoServiceTest {
 
         assertNotNull(pausa.fim)
         assertEquals(180, Duration.between(prazoOriginal, chamado.prazoSolucao).toMinutes())
+        assertEquals(Status.EM_ATENDIMENTO, chamado.status)
+    }
+
+    @Test
+    fun `RN-010 quando o solicitante comenta em status aguardando o chamado volta para em atendimento`() {
+        val solicitante = criarEntidadeUsuario(usuarioId = 5, perfil = Perfil.SOLICITANTE)
+        val chamado = criarEntidadeChamado(status = Status.EM_ATENDIMENTO, solicitante = solicitante)
+        inicioResposta(solicitante, chamado, horasEmPausa = 4)
+
+        service.comentarChamado(
+            chamado.chamadoId,
+            NovoChamadoComentario(texto = "comentário", interno = false), solicitante.email
+        )
+
         assertEquals(Status.EM_ATENDIMENTO, chamado.status)
     }
 
