@@ -73,21 +73,22 @@ class UsuarioServiceTest {
     fun `RN-021 tecnico com chamados em andamento nao pode ser inativado`() {
         val setor = criarEntidadeSetor(setorId = 3)
         val tecnico = criarEntidadeUsuario(usuarioId = 3, perfil = Perfil.TECNICO)
-        val dto = criarAtualizarUsuario(email = tecnico.email, perfil = tecnico.perfil, setor = 1, ativo = false)
+        val dto = criarAtualizarUsuario(email = tecnico.email, perfil = tecnico.perfil, setor = 3, ativo = false)
 
-        every { usuarioRepository.findById(1) } returns Optional.of(tecnico)
+        every { usuarioRepository.findById(3) } returns Optional.of(tecnico)
         every { usuarioRepository.findByEmail(dto.email) } returns tecnico
-        every { setorRepository.findById(1) } returns Optional.of(setor)
+        every { setorRepository.findById(3) } returns Optional.of(setor)
         every { chamadoRepository.countByResponsavelAndStatusIn(tecnico, any()) } returns 2
 
         val erro = assertThrows<RegraNegocioException> {
-            service.atualizarUsuario(1, dto)
+            service.atualizarUsuario(3, dto)
         }
 
         assertEquals("RN-021", erro.regra)
         assertTrue(tecnico.ativo)
         verify(exactly = 0) { usuarioRepository.save(any()) }
     }
+
 
     @Test
     fun `deve lancar excecao quando o usuario ja existe`() {
