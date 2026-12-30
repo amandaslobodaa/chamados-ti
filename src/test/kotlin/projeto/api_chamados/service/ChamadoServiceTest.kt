@@ -8,6 +8,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.assertNotNull
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
@@ -436,6 +437,7 @@ class ChamadoServiceTest {
         assertNotNull(chamado.fechadoEm)
     }
 
+
     @Test
     fun `RN-013 reabrir exige motivo e devolve ao mesmo responsavel com status em atendimento`(){
         val tecnico = criarEntidadeUsuario(usuarioId = 12, perfil = Perfil.TECNICO)
@@ -446,6 +448,8 @@ class ChamadoServiceTest {
         service.reabrirChamado(chamado.chamadoId, ReabrirChamado(motivo = "Motivo"), solicitante.email)
         assertEquals(Status.EM_ATENDIMENTO, chamado.status)
         assertEquals(tecnico, chamado.responsavel)
+        assertNull(chamado.resolvidoEm)
+        assertNull(chamado.solucao)
     }
 
     @Test
@@ -475,4 +479,5 @@ class ChamadoServiceTest {
         assertEquals("Abri por engano", chamado.motivoCancelamento)
         assertNotNull(chamado.canceladoEm)
     }
+
 }
