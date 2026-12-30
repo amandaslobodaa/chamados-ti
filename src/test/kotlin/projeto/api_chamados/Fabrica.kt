@@ -269,6 +269,20 @@ fun criarComentarioView(
     criadoEm = criadoEm
 )
 
+fun criarAtualizarUsuario(
+    nome: String = "Usuario",
+    email: String = "usuario@email.com",
+    perfil: Perfil = Perfil.TECNICO,
+    setor: Long = 1,
+    ativo: Boolean = true
+) = AtualizarUsuario(
+    nome = nome,
+    email = email,
+    perfil = perfil,
+    setor = setor,
+    ativo = ativo
+)
+
 
 
 
