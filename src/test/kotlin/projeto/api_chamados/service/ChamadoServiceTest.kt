@@ -14,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import projeto.api_chamados.*
 import projeto.api_chamados.dto.CancelarChamado
 import projeto.api_chamados.dto.NovoChamadoComentario
+import projeto.api_chamados.dto.TransferirChamado
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.*
 import projeto.api_chamados.model.*
@@ -231,9 +232,24 @@ class ChamadoServiceTest {
     }
 
     @Test
-    fun `RN-008 a transferencia so pode ir para um tecnico ativo diferente do atual`(){
-        val tecnicoAtual = criarEntidadeUsuario(usuarioId = 6, perfil = Perfil.TECNICO, setor = criarEntidadeSetor())
-        val tecnicoAtivo = criarEntidadeUsuario(usuarioId = 6, perfil = Perfil.TECNICO, setor = criarEntidadeSetor())
+    fun `RN-008 a transferencia so pode ir para um tecnico ativo`() {
+        val tecnicoAtual = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.TECNICO, ativo = true)
+        val tecnicoInativo = criarEntidadeUsuario(usuarioId = 3, perfil = Perfil.TECNICO, ativo = false)
+        val chamado = criarEntidadeChamado(status = Status.EM_ATENDIMENTO, responsavel = tecnicoAtual)
+        inicioAcao(tecnicoAtual, chamado)
+
+        every { usuarioRepository.findById(3) } returns Optional.of(tecnicoInativo)
+
+        val erro = assertThrows<RegraNegocioException> {
+            service.transferirChamado(
+                chamado.chamadoId,
+                TransferirChamado(tecnicoId = 3, motivo = "Atestado"),
+                tecnicoAtual.email
+            )
+        }
+
+        assertEquals("RN-008", erro.regra)
+        assertSame(tecnicoAtual, chamado.responsavel)
     }
 
 
@@ -293,7 +309,6 @@ class ChamadoServiceTest {
         assertEquals("Abri por engano", chamado.motivoCancelamento)
         assertNotNull(chamado.canceladoEm)
     }
-
 
 
 }
