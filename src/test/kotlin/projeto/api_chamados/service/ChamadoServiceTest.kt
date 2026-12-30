@@ -381,6 +381,20 @@ class ChamadoServiceTest {
     }
 
     @Test
+    fun `RN-011 resolver exige descricao da solucao`() {
+        val tecnico = criarEntidadeUsuario(usuarioId = 11, perfil = Perfil.TECNICO)
+        val chamado = criarEntidadeChamado(status = Status.EM_ATENDIMENTO, responsavel = tecnico)
+        inicioAcao(tecnico, chamado)
+
+        service.resolverChamado(chamado.chamadoId, ResolverChamado(solucao = "Solucao"), tecnico.email)
+
+        assertEquals("Solucao", chamado.solucao)
+        assertNotNull(chamado.resolvidoEm)
+        assertEquals(Status.RESOLVIDO, chamado.status)
+    }
+
+
+    @Test
     fun `RN-014 solicitante só cancela com o chamado em aberto`() {
         val solicitante =
             criarEntidadeUsuario(usuarioId = 10, perfil = Perfil.SOLICITANTE, setor = criarEntidadeSetor())
