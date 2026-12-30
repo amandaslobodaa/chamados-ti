@@ -393,6 +393,19 @@ class ChamadoServiceTest {
         assertEquals(Status.RESOLVIDO, chamado.status)
     }
 
+    @Test
+    fun `RN-012 depois de resolvido o solicitante confirma ou reabre `() {
+        val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE)
+        val chamado = criarEntidadeChamado(status = Status.RESOLVIDO, solicitante = solicitante)
+        inicioAcao(solicitante, chamado)
+
+        service.confirmarSolucao(chamado.chamadoId, solicitante.email)
+
+        assertEquals(Status.FECHADO, chamado.status)
+        assertNotNull(chamado.fechadoEm)
+    }
+
+
 
     @Test
     fun `RN-014 solicitante só cancela com o chamado em aberto`() {
@@ -421,6 +434,4 @@ class ChamadoServiceTest {
         assertEquals("Abri por engano", chamado.motivoCancelamento)
         assertNotNull(chamado.canceladoEm)
     }
-
-
 }
