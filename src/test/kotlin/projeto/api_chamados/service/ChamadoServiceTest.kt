@@ -198,7 +198,8 @@ class ChamadoServiceTest {
 
     @Test
     fun `RN-004 o prazo de primeira resposta e de solucao sao calculador a partir da prioridade`() {
-        val solicitante = criarEntidadeUsuario(usuarioId = 6, perfil = Perfil.SOLICITANTE,
+        val solicitante = criarEntidadeUsuario(
+            usuarioId = 6, perfil = Perfil.SOLICITANTE,
             setor = criarEntidadeSetor(nome = "Recursos Humanos")
         )
         val prioridade = criarEntidadePrioridade(horasPrimeiraResposta = 3, horasSolucao = 9)
@@ -212,17 +213,34 @@ class ChamadoServiceTest {
     }
 
     @Test
-    fun `RN-005 apenas transicoes de status do ciclo de vida permitidas` (){
-    val admin = criarEntidadeUsuario(usuarioId = 9, perfil = Perfil.ADMIN, setor = criarEntidadeSetor(nome = "Administrativo"))
-    val chamado = criarEntidadeChamado(status = Status.ABERTO)
-    inicioAcao(admin, chamado)
+    fun `RN-005 apenas transicoes de status do ciclo de vida permitidas`() {
+        val admin = criarEntidadeUsuario(
+            usuarioId = 9,
+            perfil = Perfil.ADMIN,
+            setor = criarEntidadeSetor(nome = "Administrativo")
+        )
+        val chamado = criarEntidadeChamado(status = Status.ABERTO)
+        inicioAcao(admin, chamado)
 
-    val erro = assertThrows<RegraNegocioException> {
-        service.resolverChamado(chamado.chamadoId, ResolverChamado("Resolução"), admin.email)
+        val erro = assertThrows<RegraNegocioException> {
+            service.resolverChamado(chamado.chamadoId, ResolverChamado("Resolução"), admin.email)
+        }
+
+        assertEquals("RN-005", erro.regra)
+        assertEquals(Status.ABERTO, chamado.status)
     }
 
-    assertEquals("RN-005", erro.regra)
-    assertEquals(Status.ABERTO, chamado.status)
+    @Test
+    fun `RN-006 apenas tecnico ou admin assume chamado`() {
+        val solicitante = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.SOLICITANTE)
+
+        every { usuarioRepository.findByEmail(solicitante.email) } returns solicitante
+
+        val erro = assertThrows<RegraNegocioException> {
+            service.assumirChamado(1, solicitante.email)
+        }
+
+        assertEquals("RN-006", erro.regra)
     }
 
 
