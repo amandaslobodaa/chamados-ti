@@ -28,6 +28,7 @@ import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.Test
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 @ExtendWith(MockKExtension::class)
 class ChamadoServiceTest {
@@ -91,6 +92,7 @@ class ChamadoServiceTest {
     private val abertoEmSlot = slot<OffsetDateTime>()
     private val prazoPrimeiraRespostaSlot = slot<OffsetDateTime>()
     private val prazoSolucaoSlot = slot<OffsetDateTime>()
+    private val comentarioSlot = slot<ChamadoComentario>()
 
     private fun inicioAbertura(
         usuarioLogado: Usuario, categoria: Categoria,
@@ -250,6 +252,29 @@ class ChamadoServiceTest {
 
         assertEquals("RN-008", erro.regra)
         assertSame(tecnicoAtual, chamado.responsavel)
+    }
+
+    @Test
+    fun `RN-008 transferencia muda o responsavel e exige comentario com o motivo`() {
+        val tecnicoAtual = criarEntidadeUsuario(usuarioId = 2, perfil = Perfil.TECNICO, ativo = true)
+        val tecnicoNovo = criarEntidadeUsuario(usuarioId = 3, perfil = Perfil.TECNICO, ativo = true)
+        val chamado = criarEntidadeChamado(status = Status.EM_ATENDIMENTO, responsavel = tecnicoAtual)
+        inicioAcao(tecnicoAtual, chamado)
+
+        every { comentarioRepository.save(capture(comentarioSlot)) } answers { firstArg() }
+        every { comentarioViewMapper.map(any()) } returns criarComentarioView()
+
+        every { usuarioRepository.findById(3) } returns Optional.of(tecnicoNovo)
+        service.transferirChamado(
+            chamado.chamadoId,
+            TransferirChamado(tecnicoId = 3, motivo = "Atestado"),
+            tecnicoAtual.email
+        )
+
+        assertSame(tecnicoNovo, chamado.responsavel)
+        assertTrue(comentarioSlot.captured.interno)
+        assertEquals("Atestado", comentarioSlot.captured.texto)
+
     }
 
 
