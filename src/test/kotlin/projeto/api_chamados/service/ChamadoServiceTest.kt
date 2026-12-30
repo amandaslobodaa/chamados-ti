@@ -8,6 +8,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.assertNotNull
 import org.junit.jupiter.api.assertThrows
@@ -511,6 +512,22 @@ class ChamadoServiceTest {
             )
         }
         assertEquals("RN-015", erro.regra)
+    }
+
+    @Test
+    fun `RN-016 comentario interno apenas visto por admin ou tecnico`() {
+        val solicitante = criarEntidadeUsuario(usuarioId = 10, perfil = Perfil.SOLICITANTE)
+        val chamado = criarEntidadeChamado(status = Status.EM_ATENDIMENTO, solicitante = solicitante)
+        inicioAcao(solicitante, chamado)
+        inicioComentario()
+
+        service.comentarChamado(
+            chamado.chamadoId,
+            NovoChamadoComentario(texto = "Comentario", interno = true),
+            solicitante.email
+        )
+
+        assertFalse(comentarioSlot.captured.interno)
     }
 
     @Test
