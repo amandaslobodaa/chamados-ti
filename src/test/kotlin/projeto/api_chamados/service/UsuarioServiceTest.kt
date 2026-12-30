@@ -8,14 +8,12 @@ import io.mockk.verify
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.security.crypto.password.PasswordEncoder
-import projeto.api_chamados.criarEntidadeSetor
-import projeto.api_chamados.criarEntidadeUsuario
-import projeto.api_chamados.criarNovoUsuario
-import projeto.api_chamados.criarUsuarioView
+import projeto.api_chamados.*
 import projeto.api_chamados.exceptions.RecursoNaoEncontradoException
 import projeto.api_chamados.exceptions.RegraNegocioException
 import projeto.api_chamados.mapper.UsuarioMapper
 import projeto.api_chamados.mapper.UsuarioViewMapper
+import projeto.api_chamados.model.Perfil
 import projeto.api_chamados.repository.ChamadoRepository
 import projeto.api_chamados.repository.SetorRepository
 import projeto.api_chamados.repository.UsuarioRepository
@@ -23,6 +21,7 @@ import projeto.api_chamados.services.UsuarioService
 import java.util.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @ExtendWith(MockKExtension::class)
 class UsuarioServiceTest {
@@ -71,6 +70,26 @@ class UsuarioServiceTest {
     }
 
     @Test
+    fun `RN-021 tecnico com chamados em andamento nao pode ser inativado`() {
+        val setor = criarEntidadeSetor(setorId = 3)
+        val tecnico = criarEntidadeUsuario(usuarioId = 3, perfil = Perfil.TECNICO)
+        val dto = criarAtualizarUsuario(email = tecnico.email, perfil = tecnico.perfil, setor = 1, ativo = false)
+
+        every { usuarioRepository.findById(1) } returns Optional.of(tecnico)
+        every { usuarioRepository.findByEmail(dto.email) } returns tecnico
+        every { setorRepository.findById(1) } returns Optional.of(setor)
+        every { chamadoRepository.countByResponsavelAndStatusIn(tecnico, any()) } returns 2
+
+        val erro = assertThrows<RegraNegocioException> {
+            service.atualizarUsuario(1, dto)
+        }
+
+        assertEquals("RN-021", erro.regra)
+        assertTrue(tecnico.ativo)
+        verify(exactly = 0) { usuarioRepository.save(any()) }
+    }
+
+    @Test
     fun `deve lancar excecao quando o usuario ja existe`() {
         val dto = criarNovoUsuario(nome = "Tecnico", email = "tecnico@email.com", setor = 1)
         val usuarioExistente =
@@ -102,4 +121,5 @@ class UsuarioServiceTest {
         verify(exactly = 0) { passwordEncoder.encode(any()) }
         verify(exactly = 0) { usuarioRepository.save(any()) }
     }
+
 }
