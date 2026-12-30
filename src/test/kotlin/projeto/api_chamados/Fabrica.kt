@@ -254,3 +254,21 @@ fun criarNovoChamado(
     categoriaId = categoriaId,
     solicitanteId = solicitanteId
 )
+
+fun criarComentarioView(
+    chamadoComentarioId: Long = 1,
+    autor: UsuarioView = criarUsuarioView(),
+    texto: String = "Comentario",
+    interno: Boolean = false,
+    criadoEm: OffsetDateTime = OffsetDateTime.now()
+) = ChamadoComentarioView(
+    chamadoComentarioId = chamadoComentarioId,
+    autor = autor,
+    texto = texto,
+    interno = interno,
+    criadoEm = criadoEm
+)
+
+
+
+
