@@ -480,4 +480,20 @@ class ChamadoServiceTest {
         assertNotNull(chamado.canceladoEm)
     }
 
+    @Test
+    fun `RN-015 apenas o solicitante avalia o chamado uma unica vez de 1 a 5`(){
+        val solicitante = criarEntidadeUsuario(usuarioId = 33, perfil = Perfil.SOLICITANTE)
+        val chamado = criarEntidadeChamado(status = Status.FECHADO, solicitante = solicitante)
+        inicioAcao(solicitante, chamado)
+
+        service.avaliarChamado(chamado.chamadoId, AvaliarChamado(5, "Ótimo"), solicitante.email)
+
+        assertEquals(5, chamado.avaliacaoNota)
+
+        val erro = assertThrows<RegraNegocioException> {
+            service.avaliarChamado(chamado.chamadoId, AvaliarChamado(nota = 1, comentario = "Ruim"), solicitante.email)
+        }
+        assertEquals("RN-015", erro.regra)
+        assertEquals(5, chamado.avaliacaoNota)
+    }
 }
