@@ -512,4 +512,22 @@ class ChamadoServiceTest {
         }
         assertEquals("RN-015", erro.regra)
     }
+
+    @Test
+    fun `RN-019 chamado fechado nao aceita comentario`() {
+        val solicitante = criarEntidadeUsuario(usuarioId = 4, perfil = Perfil.SOLICITANTE)
+        val chamado = criarEntidadeChamado(status = Status.FECHADO, solicitante = solicitante)
+        inicioAcao(solicitante, chamado)
+
+        val erro = assertThrows<RegraNegocioException> {
+            service.comentarChamado(
+                chamado.chamadoId,
+                NovoChamadoComentario(texto = "comentario", interno = false),
+                solicitante.email
+            )
+        }
+
+        assertEquals("RN-019", erro.regra)
+        verify(exactly = 0) { comentarioRepository.save(any()) }
+    }
 }
